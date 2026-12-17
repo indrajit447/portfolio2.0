@@ -1,0 +1,87 @@
+@import "tailwindcss";
+
+:root {
+  --bg-obsidian: #06060b;
+  --bg-card: #0d0d17;
+  --border-subtle: rgba(168, 85, 247, 0.22);
+  --accent-violet: #a855f7;
+  --accent-lime: #bef264;
+  --accent-crimson: #ff2a5f;
+  --accent-cyan: #22d3ee;
+}
+
+@theme inline {
+  --font-sans: var(--font-space-grotesk);
+  --font-display: var(--font-syne);
+  --font-mono: var(--font-jetbrains-mono);
+}
+
+html {
+  scroll-behavior: smooth;
+  background-color: var(--bg-obsidian);
+  color: #f8fafc;
+}
+
+body {
+  background-color: var(--bg-obsidian);
+  color: #f8fafc;
+  font-family: var(--font-space-grotesk), system-ui, sans-serif;
+  overflow-x: hidden;
+}
+
+/* Custom Gen-Z scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #06060b;
+}
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #a855f7, #ff2a5f);
+  border-radius: 999px;
+}
+
+/* Subtle cyber grid background */
+.cyber-grid {
+  background-image:
+    linear-gradient(to right, rgba(168, 85, 247, 0.07) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(168, 85, 247, 0.07) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+/* Kinetic marquee */
+@keyframes marquee-scroll {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-marquee {
+  display: flex;
+  width: max-content;
+  animation: marquee-scroll 26s linear infinite;
+}
+
+.animate-marquee:hover {
+  animation-play-state: paused;
+}
+
+/* Subtle scanline sheen */
+.holo-scanlines {
+  background: repeating-linear-gradient(
+    0deg,
+    rgba(255, 255, 255, 0.03) 0px,
+    rgba(255, 255, 255, 0.03) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+}
+
+/* Selection color */
+::selection {
+  background-color: #bef264;
+  color: #06060b;
+}
