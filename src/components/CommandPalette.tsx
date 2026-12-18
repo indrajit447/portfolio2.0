@@ -142,7 +142,7 @@ export default function CommandPalette({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-50 flex items-start justify-center bg-black/75 px-4 pt-24 backdrop-blur-md"
+          className="fixed inset-0 z-50 flex items-start justify-center bg-black/75 px-3.5 pt-16 sm:px-4 sm:pt-24 backdrop-blur-md"
           onClick={onClose}
         >
           <motion.div
@@ -171,7 +171,7 @@ export default function CommandPalette({
               </button>
             </div>
 
-            <div className="max-h-80 overflow-y-auto p-2">
+            <div className="max-h-[60vh] sm:max-h-80 overflow-y-auto p-2">
               {filtered.length === 0 ? (
                 <div className="py-8 text-center font-mono text-xs text-slate-500">
                   NO MATCHING COMMANDS

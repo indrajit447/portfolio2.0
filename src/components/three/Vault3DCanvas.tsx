@@ -94,7 +94,7 @@ export { TARGET_PHASES };
 
 export default function Vault3DCanvas({ rings, solved }: VaultSceneProps) {
   return (
-    <div className="relative h-[300px] sm:h-[340px] w-full overflow-hidden rounded-2xl border border-white/10 bg-[#07070f]">
+    <div className="pointer-events-none relative h-[240px] sm:h-[320px] md:h-[340px] w-full overflow-hidden rounded-2xl border border-white/10 bg-[#07070f]">
       <div className="cyber-grid pointer-events-none absolute inset-0 opacity-50" />
       <Canvas camera={{ position: [0, 0, 5.8], fov: 46 }} dpr={[1, 1.5]}>
         <ambientLight intensity={0.6} />

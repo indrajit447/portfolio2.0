@@ -24,25 +24,25 @@ export default function Avatar3DPortal({ overdrive = false }: { overdrive?: bool
   const glareX = useTransform(mouseX, [-0.5, 0.5], ["10%", "90%"]);
   const glareY = useTransform(mouseY, [-0.5, 0.5], ["10%", "90%"]);
 
-  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+  const updateTilt = (clientX: number, clientY: number) => {
     if (!cardRef.current) return;
     const rect = cardRef.current.getBoundingClientRect();
-    const xPct = (e.clientX - rect.left) / rect.width - 0.5;
-    const yPct = (e.clientY - rect.top) / rect.height - 0.5;
-    mouseX.set(xPct);
-    mouseY.set(yPct);
+    const xPct = (clientX - rect.left) / rect.width - 0.5;
+    const yPct = (clientY - rect.top) / rect.height - 0.5;
+    mouseX.set(Math.max(-0.5, Math.min(0.5, xPct)));
+    mouseY.set(Math.max(-0.5, Math.min(0.5, yPct)));
   };
 
-  const handleMouseLeave = () => {
+  const resetTilt = () => {
     mouseX.set(0);
     mouseY.set(0);
   };
 
   return (
-    <div className="relative flex flex-col items-center justify-center [perspective:1200px]">
+    <div className="relative flex w-full justify-center px-2 sm:px-0 [perspective:1200px]">
       {/* Outer Ambient Rim Glow */}
       <div
-        className={`pointer-events-none absolute -inset-6 rounded-full blur-3xl transition-all duration-700 ${
+        className={`pointer-events-none absolute -inset-4 sm:-inset-6 rounded-full blur-3xl transition-all duration-700 ${
           overdrive
             ? "bg-gradient-to-tr from-[#bef264]/35 via-[#a855f7]/30 to-[#ff2a5f]/35"
             : mode === "hero"
@@ -54,18 +54,24 @@ export default function Avatar3DPortal({ overdrive = false }: { overdrive?: bool
       {/* Interactive 3D Tilting Avatar Portal Card */}
       <motion.div
         ref={cardRef}
-        onMouseMove={handleMouseMove}
-        onMouseLeave={handleMouseLeave}
+        onMouseMove={(e) => updateTilt(e.clientX, e.clientY)}
+        onMouseLeave={resetTilt}
+        onTouchMove={(e) => {
+          if (e.touches[0]) {
+            updateTilt(e.touches[0].clientX, e.touches[0].clientY);
+          }
+        }}
+        onTouchEnd={resetTilt}
         style={{
           rotateX,
           rotateY,
           transformStyle: "preserve-3d",
         }}
-        className="group relative w-[290px] sm:w-[340px] md:w-[360px] rounded-[28px] border border-white/15 bg-[#0b0b14]/90 p-3 shadow-[0_25px_90px_rgba(168,85,247,0.28)] backdrop-blur-xl"
+        className="group relative w-full max-w-[315px] sm:max-w-[345px] md:max-w-[360px] rounded-[26px] sm:rounded-[28px] border border-white/15 bg-[#0b0b14]/90 p-2.5 sm:p-3 shadow-[0_25px_90px_rgba(168,85,247,0.28)] backdrop-blur-xl"
       >
         {/* Top Holographic Header */}
         <div
-          className="mb-2.5 flex items-center justify-between px-2 font-mono text-[11px] uppercase tracking-widest text-slate-400"
+          className="mb-2 flex items-center justify-between px-1.5 sm:px-2 font-mono text-[10px] sm:text-[11px] uppercase tracking-widest text-slate-400"
           style={{ transform: "translateZ(26px)" }}
         >
           <span className="flex items-center gap-1.5 text-[#bef264]">
@@ -79,10 +85,9 @@ export default function Avatar3DPortal({ overdrive = false }: { overdrive?: bool
 
         {/* Portrait Frame */}
         <div
-          className="relative aspect-[4/4.3] w-full overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-b from-[#171226] via-[#0d0d18] to-[#06060b]"
+          className="relative aspect-[4/4.2] w-full overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-b from-[#171226] via-[#0d0d18] to-[#06060b]"
           style={{ transform: "translateZ(42px)" }}
         >
-          {/* Neon Grid & Crimson Halo behind transparent portrait */}
           <div className="cyber-grid absolute inset-0 opacity-60" />
           <div
             className={`absolute inset-0 transition-opacity duration-500 ${
@@ -94,7 +99,6 @@ export default function Avatar3DPortal({ overdrive = false }: { overdrive?: bool
             }}
           />
 
-          {/* Hero Red-Rim Stylized Portrait */}
           <motion.img
             src={PROFILE.avatars.hero}
             alt="Indrajit Naskar Stylized 3D Avatar"
@@ -107,7 +111,6 @@ export default function Avatar3DPortal({ overdrive = false }: { overdrive?: bool
             className="absolute inset-0 h-full w-full object-cover object-top drop-shadow-[0_12px_30px_rgba(255,42,95,0.45)]"
           />
 
-          {/* Boss Shades Portrait */}
           <motion.img
             src={PROFILE.avatars.boss}
             alt="Indrajit Naskar Executive Shades Avatar"
@@ -120,7 +123,6 @@ export default function Avatar3DPortal({ overdrive = false }: { overdrive?: bool
             className="absolute inset-0 h-full w-full object-cover object-top"
           />
 
-          {/* Dynamic Glare Overlay */}
           <motion.div
             className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
             style={{
@@ -132,23 +134,22 @@ export default function Avatar3DPortal({ overdrive = false }: { overdrive?: bool
             }}
           />
 
-          {/* Scanlines */}
           <div className="holo-scanlines pointer-events-none absolute inset-0 opacity-40" />
 
           {/* Bottom Floating HUD Strip */}
-          <div className="absolute inset-x-2.5 bottom-2.5 flex items-center justify-between rounded-xl border border-white/15 bg-black/70 px-3 py-2 backdrop-blur-md">
-            <div>
-              <div className="font-mono text-[10px] uppercase tracking-wider text-slate-400">
+          <div className="absolute inset-x-2 sm:inset-x-2.5 bottom-2 sm:bottom-2.5 flex items-center justify-between gap-2 rounded-xl border border-white/15 bg-black/75 px-2.5 sm:px-3 py-2 backdrop-blur-md">
+            <div className="min-w-0">
+              <div className="font-mono text-[9px] sm:text-[10px] uppercase tracking-wider text-slate-400">
                 Current Quest
               </div>
-              <div className="text-xs font-semibold text-white">
+              <div className="truncate text-[11px] sm:text-xs font-semibold text-white">
                 Zycon Infotech · Full-Stack
               </div>
             </div>
             <button
               type="button"
               onClick={() => setMode((prev) => (prev === "hero" ? "boss" : "hero"))}
-              className="flex items-center gap-1.5 rounded-lg border border-[#bef264]/40 bg-[#bef264]/15 px-2.5 py-1.5 font-mono text-[11px] font-semibold text-[#bef264] transition hover:bg-[#bef264] hover:text-black cursor-pointer"
+              className="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-[#bef264]/40 bg-[#bef264]/15 px-2.5 py-1.5 font-mono text-[10px] sm:text-[11px] font-semibold text-[#bef264] transition hover:bg-[#bef264] hover:text-black"
               title="Swap Avatar Persona"
             >
               <RefreshCw className="h-3 w-3" />
@@ -159,32 +160,37 @@ export default function Avatar3DPortal({ overdrive = false }: { overdrive?: bool
 
         {/* Bottom Spatial Badges */}
         <div
-          className="mt-2.5 grid grid-cols-2 gap-2"
+          className="mt-2 sm:mt-2.5 grid grid-cols-2 gap-2"
           style={{ transform: "translateZ(30px)" }}
         >
           <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-2.5 py-2">
             <Cpu className="h-4 w-4 shrink-0 text-[#22d3ee]" />
-            <div className="leading-tight">
+            <div className="min-w-0 leading-tight">
               <div className="font-mono text-[9px] text-slate-400">STACK</div>
-              <div className="text-xs font-semibold text-slate-100">Next · MERN · AI</div>
+              <div className="truncate text-[11px] sm:text-xs font-semibold text-slate-100">
+                Next · MERN · AI
+              </div>
             </div>
           </div>
           <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-2.5 py-2">
             <ShieldCheck className="h-4 w-4 shrink-0 text-[#ff2a5f]" />
-            <div className="leading-tight">
+            <div className="min-w-0 leading-tight">
               <div className="font-mono text-[9px] text-slate-400">CERTIFIED</div>
-              <div className="text-xs font-semibold text-slate-100">AWS & JPMC</div>
+              <div className="truncate text-[11px] sm:text-xs font-semibold text-slate-100">
+                AWS &amp; JPMC
+              </div>
             </div>
           </div>
         </div>
 
-        {/* Floating Corner Sticker */}
+        {/* Floating Corner Sticker - kept inside mobile viewport bounds */}
         <div
-          className="pointer-events-none absolute -right-4 -top-4 flex items-center gap-1 rounded-full border border-[#bef264]/50 bg-[#0d0d17] px-3 py-1.5 font-mono text-[11px] font-bold text-[#bef264] shadow-lg"
-          style={{ transform: "translateZ(60px) rotate(6deg)" }}
+          className="pointer-events-none absolute right-2 -top-3 sm:-right-4 sm:-top-4 flex items-center gap-1 rounded-full border border-[#bef264]/50 bg-[#0d0d17] px-2.5 sm:px-3 py-1 sm:py-1.5 font-mono text-[10px] sm:text-[11px] font-bold text-[#bef264] shadow-lg"
+          style={{ transform: "translateZ(60px) rotate(5deg)" }}
         >
-          <Sparkles className="h-3.5 w-3.5" />
-          MOVE CURSOR
+          <Sparkles className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
+          <span className="sm:hidden">TAP FLIP</span>
+          <span className="hidden sm:inline">MOVE CURSOR</span>
         </div>
       </motion.div>
     </div>

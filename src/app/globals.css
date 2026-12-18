@@ -20,13 +20,23 @@ html {
   scroll-behavior: smooth;
   background-color: var(--bg-obsidian);
   color: #f8fafc;
+  overflow-x: clip;
 }
 
 body {
   background-color: var(--bg-obsidian);
   color: #f8fafc;
   font-family: var(--font-space-grotesk), system-ui, sans-serif;
-  overflow-x: hidden;
+  overflow-x: clip;
+}
+
+/* Hide scrollbars on horizontal mobile docks */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 
 /* Custom Gen-Z scrollbar */

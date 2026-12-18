@@ -87,9 +87,9 @@ export default function RecruiterPuzzleSection({
   };
 
   return (
-    <section id="puzzle" className="relative py-24 px-4 sm:px-6">
+    <section id="puzzle" className="relative py-16 sm:py-24 px-4 sm:px-6">
       <div className="mx-auto max-w-7xl">
-        <div className="relative overflow-hidden rounded-[32px] border border-[#a855f7]/35 bg-gradient-to-br from-[#0e0b1a] via-[#090912] to-[#120916] p-6 sm:p-10 shadow-[0_25px_90px_rgba(168,85,247,0.2)]">
+        <div className="relative overflow-hidden rounded-[26px] sm:rounded-[32px] border border-[#a855f7]/35 bg-gradient-to-br from-[#0e0b1a] via-[#090912] to-[#120916] p-5 sm:p-10 shadow-[0_25px_90px_rgba(168,85,247,0.2)]">
           {/* Header */}
           <div className="mb-8 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
             <div>
@@ -108,9 +108,9 @@ export default function RecruiterPuzzleSection({
               </p>
             </div>
 
-            <div className="flex items-center gap-3">
-              <div className="rounded-2xl border border-white/10 bg-black/50 px-4 py-2.5 text-center font-mono">
-                <div className="text-xl font-extrabold text-[#bef264]">
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="rounded-2xl border border-white/10 bg-black/50 px-4 py-2 text-center font-mono">
+                <div className="text-lg sm:text-xl font-extrabold text-[#bef264]">
                   {alignedCount}/3
                 </div>
                 <div className="text-[10px] text-slate-400">AXES LOCKED</div>
@@ -119,7 +119,7 @@ export default function RecruiterPuzzleSection({
                 <button
                   type="button"
                   onClick={instantBypass}
-                  className="cursor-pointer rounded-2xl border border-white/15 bg-white/5 px-4 py-3 font-mono text-xs font-semibold text-slate-300 transition hover:border-[#22d3ee] hover:text-white"
+                  className="cursor-pointer rounded-2xl border border-white/15 bg-white/5 px-4 py-3 font-mono text-[11px] sm:text-xs font-semibold text-slate-300 transition hover:border-[#22d3ee] hover:text-white"
                 >
                   BUSY HR? BYPASS →
                 </button>
@@ -144,7 +144,7 @@ export default function RecruiterPuzzleSection({
                     return (
                       <div
                         key={axis.label}
-                        className={`flex items-center justify-between gap-4 rounded-2xl border p-4 transition ${
+                        className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 rounded-2xl border p-4 transition ${
                           locked
                             ? "border-[#bef264]/60 bg-[#bef264]/10"
                             : "border-white/10 bg-black/40"
@@ -153,7 +153,7 @@ export default function RecruiterPuzzleSection({
                         <div>
                           <div className="flex items-center gap-2 font-mono text-xs font-bold text-white">
                             <span
-                              className="h-2.5 w-2.5 rounded-full"
+                              className="h-2.5 w-2.5 shrink-0 rounded-full"
                               style={{
                                 backgroundColor: locked ? "#bef264" : axis.color,
                               }}
@@ -170,7 +170,7 @@ export default function RecruiterPuzzleSection({
                         <button
                           type="button"
                           onClick={() => rotateAxis(idx)}
-                          className={`inline-flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2.5 font-mono text-xs font-bold transition ${
+                          className={`inline-flex w-full sm:w-auto justify-center cursor-pointer items-center gap-2 rounded-xl px-4 py-3 sm:py-2.5 font-mono text-xs font-bold transition ${
                             locked
                               ? "bg-[#bef264] text-black"
                               : "border border-white/15 bg-white/10 text-white hover:bg-white/20"

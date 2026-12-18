@@ -6,7 +6,7 @@ import { EXPERIENCES, EDUCATION, CERTIFICATIONS } from "@/data/portfolio";
 
 export default function JourneySection() {
   return (
-    <section id="journey" className="relative py-24 px-4 sm:px-6">
+    <section id="journey" className="relative py-16 sm:py-24 px-4 sm:px-6">
       <div className="mx-auto max-w-7xl">
         <div className="mb-12">
           <div className="mb-2 font-mono text-xs uppercase tracking-widest text-[#ff2a5f]">

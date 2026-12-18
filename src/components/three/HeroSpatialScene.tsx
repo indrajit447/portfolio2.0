@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useMemo } from "react";
-import { Canvas, useFrame } from "@react-three/fiber";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Float, Sparkles, MeshDistortMaterial } from "@react-three/drei";
 import * as THREE from "three";
 
@@ -10,6 +10,10 @@ function SpatialCore({ overdrive }: { overdrive: boolean }) {
   const ring1Ref = useRef<THREE.Mesh>(null);
   const ring2Ref = useRef<THREE.Mesh>(null);
   const knotRef = useRef<THREE.Mesh>(null);
+  const { viewport } = useThree();
+  const isCompact = viewport.width < 7;
+  const corePos: [number, number, number] = isCompact ? [0, -0.4, -2.2] : [2.2, 0.2, -1.5];
+  const coreScale = isCompact ? 0.85 : 1;
 
   useFrame((state, delta) => {
     const speed = overdrive ? 1.8 : 0.7;
@@ -43,7 +47,11 @@ function SpatialCore({ overdrive }: { overdrive: boolean }) {
     <group ref={groupRef}>
       {/* Central Distorted Cyber Core */}
       <Float speed={2.2} rotationIntensity={0.6} floatIntensity={0.9}>
-        <mesh ref={knotRef} position={[2.2, 0.2, -1.5]} scale={overdrive ? 1.15 : 1}>
+        <mesh
+          ref={knotRef}
+          position={corePos}
+          scale={(overdrive ? 1.15 : 1) * coreScale}
+        >
           <icosahedronGeometry args={[1.35, 1]} />
           <MeshDistortMaterial
             color={overdrive ? "#bef264" : "#a855f7"}
@@ -59,7 +67,7 @@ function SpatialCore({ overdrive }: { overdrive: boolean }) {
       </Float>
 
       {/* Outer Orbital Neon Ring 1 */}
-      <mesh ref={ring1Ref} position={[2.2, 0.2, -1.5]} rotation={[Math.PI / 3, 0.2, 0]}>
+      <mesh ref={ring1Ref} position={corePos} scale={coreScale} rotation={[Math.PI / 3, 0.2, 0]}>
         <torusGeometry args={[2.35, 0.025, 16, 100]} />
         <meshStandardMaterial
           color="#ff2a5f"
@@ -69,7 +77,7 @@ function SpatialCore({ overdrive }: { overdrive: boolean }) {
       </mesh>
 
       {/* Outer Orbital Neon Ring 2 */}
-      <mesh ref={ring2Ref} position={[2.2, 0.2, -1.5]} rotation={[-Math.PI / 4, 0.5, 0]}>
+      <mesh ref={ring2Ref} position={corePos} scale={coreScale} rotation={[-Math.PI / 4, 0.5, 0]}>
         <torusGeometry args={[2.85, 0.018, 16, 100]} />
         <meshStandardMaterial
           color={overdrive ? "#bef264" : "#22d3ee"}

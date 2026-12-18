@@ -59,7 +59,7 @@ export default function ContactSection() {
   };
 
   return (
-    <footer id="contact" className="relative border-t border-white/10 pt-24 pb-28 px-4 sm:px-6">
+    <footer id="contact" className="relative border-t border-white/10 pt-16 sm:pt-24 pb-28 sm:pb-32 px-4 sm:px-6">
       <div className="mx-auto max-w-7xl">
         <div className="mb-12 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div>
@@ -135,12 +135,12 @@ export default function ContactSection() {
               )}
             </button>
 
-            <div className="flex gap-3 pt-2">
+            <div className="grid grid-cols-3 gap-2.5 sm:gap-3 pt-2">
               <a
                 href="https://github.com/indrajit447"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex flex-1 items-center justify-center gap-2 rounded-2xl border border-white/10 bg-[#0c0c16] py-3.5 font-mono text-xs font-semibold text-slate-200 transition hover:border-[#bef264] hover:text-[#bef264]"
+                className="flex items-center justify-center gap-1.5 sm:gap-2 rounded-2xl border border-white/10 bg-[#0c0c16] py-3 sm:py-3.5 font-mono text-[11px] sm:text-xs font-semibold text-slate-200 transition hover:border-[#bef264] hover:text-[#bef264]"
               >
                 <GithubIcon className="h-4 w-4" />
                 <span>GITHUB</span>
@@ -149,7 +149,7 @@ export default function ContactSection() {
                 href="https://www.linkedin.com/in/indrajit-naskar/"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex flex-1 items-center justify-center gap-2 rounded-2xl border border-white/10 bg-[#0c0c16] py-3.5 font-mono text-xs font-semibold text-slate-200 transition hover:border-[#22d3ee] hover:text-[#22d3ee]"
+                className="flex items-center justify-center gap-1.5 sm:gap-2 rounded-2xl border border-white/10 bg-[#0c0c16] py-3 sm:py-3.5 font-mono text-[11px] sm:text-xs font-semibold text-slate-200 transition hover:border-[#22d3ee] hover:text-[#22d3ee]"
               >
                 <LinkedinIcon className="h-4 w-4" />
                 <span>LINKEDIN</span>
@@ -158,7 +158,7 @@ export default function ContactSection() {
                 href="https://www.instagram.com/icyyy7_/"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex flex-1 items-center justify-center gap-2 rounded-2xl border border-white/10 bg-[#0c0c16] py-3.5 font-mono text-xs font-semibold text-slate-200 transition hover:border-[#ff2a5f] hover:text-[#ff2a5f]"
+                className="flex items-center justify-center gap-1.5 sm:gap-2 rounded-2xl border border-white/10 bg-[#0c0c16] py-3 sm:py-3.5 font-mono text-[11px] sm:text-xs font-semibold text-slate-200 transition hover:border-[#ff2a5f] hover:text-[#ff2a5f]"
               >
                 <InstagramIcon className="h-4 w-4" />
                 <span>IG</span>

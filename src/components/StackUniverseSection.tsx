@@ -28,7 +28,7 @@ export default function StackUniverseSection() {
       : SKILLS.filter((s) => s.category === activeCategory);
 
   return (
-    <section id="stack" className="relative py-24 px-4 sm:px-6">
+    <section id="stack" className="relative py-16 sm:py-24 px-4 sm:px-6">
       <div className="mx-auto max-w-7xl">
         <div className="mb-12 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div>
