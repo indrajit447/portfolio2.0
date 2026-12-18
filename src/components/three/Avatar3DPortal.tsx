@@ -2,16 +2,46 @@
 
 import { useState, useRef } from "react";
 import Image from "next/image";
-import { motion, useMotionValue, useSpring, useTransform } from "framer-motion";
+import {
+  motion,
+  useMotionValue,
+  useScroll,
+  useSpring,
+  useTransform,
+} from "framer-motion";
 import { Sparkles, RefreshCw, Cpu, ShieldCheck } from "lucide-react";
 import { PROFILE } from "@/data/portfolio";
 
 export default function Avatar3DPortal({ overdrive = false }: { overdrive?: boolean }) {
   const [mode, setMode] = useState<"hero" | "boss">("hero");
+  const wrapperRef = useRef<HTMLDivElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
 
   const mouseX = useMotionValue(0);
   const mouseY = useMotionValue(0);
+
+  const { scrollYProgress } = useScroll({
+    target: wrapperRef,
+    offset: ["start start", "end start"],
+  });
+
+  const scrollTiltX = useSpring(useTransform(scrollYProgress, [0, 1], [0, -14]), {
+    stiffness: 160,
+    damping: 24,
+  });
+  const scrollTiltY = useSpring(useTransform(scrollYProgress, [0, 1], [0, 16]), {
+    stiffness: 160,
+    damping: 24,
+  });
+  const scrollLiftY = useSpring(useTransform(scrollYProgress, [0, 1], [0, -28]), {
+    stiffness: 160,
+    damping: 24,
+  });
+  const scrollScale = useSpring(
+    useTransform(scrollYProgress, [0, 0.45, 1], [1, 1.03, 0.92]),
+    { stiffness: 160, damping: 24 }
+  );
+  const scrollSheenX = useTransform(scrollYProgress, [0, 0.75], ["-120%", "220%"]);
 
   const rotateX = useSpring(useTransform(mouseY, [-0.5, 0.5], [14, -14]), {
     stiffness: 220,
@@ -40,7 +70,10 @@ export default function Avatar3DPortal({ overdrive = false }: { overdrive?: bool
   };
 
   return (
-    <div className="relative flex w-full justify-center px-2 sm:px-0 [perspective:1200px]">
+    <div
+      ref={wrapperRef}
+      className="relative flex w-full justify-center px-2 sm:px-0 [perspective:1200px]"
+    >
       {/* Outer Ambient Rim Glow */}
       <div
         className={`pointer-events-none absolute -inset-3 sm:-inset-6 rounded-full blur-3xl transition-all duration-700 ${
@@ -52,6 +85,17 @@ export default function Avatar3DPortal({ overdrive = false }: { overdrive?: bool
         }`}
       />
 
+      {/* Scroll-Animated Outer 3D Layer */}
+      <motion.div
+        style={{
+          y: scrollLiftY,
+          scale: scrollScale,
+          rotateX: scrollTiltX,
+          rotateY: scrollTiltY,
+          transformStyle: "preserve-3d",
+        }}
+        className="w-full flex justify-center"
+      >
       {/* Interactive 3D Tilting Avatar Portal Card */}
       <motion.div
         ref={cardRef}
@@ -150,6 +194,12 @@ export default function Avatar3DPortal({ overdrive = false }: { overdrive?: bool
 
           <div className="holo-scanlines pointer-events-none absolute inset-0 opacity-40" />
 
+          {/* Scroll-driven Holographic Light Sweep */}
+          <motion.div
+            style={{ x: scrollSheenX }}
+            className="pointer-events-none absolute inset-y-0 w-1/3 -skew-x-12 bg-gradient-to-r from-transparent via-white/20 to-transparent"
+          />
+
           {/* Bottom Floating HUD Strip */}
           <div className="absolute inset-x-2 sm:inset-x-2.5 bottom-2 sm:bottom-2.5 flex items-center justify-between gap-2 rounded-xl border border-white/15 bg-black/75 px-2.5 sm:px-3 py-1.5 sm:py-2 backdrop-blur-md">
             <div className="min-w-0">
@@ -206,6 +256,7 @@ export default function Avatar3DPortal({ overdrive = false }: { overdrive?: bool
           <span className="sm:hidden">TAP FLIP</span>
           <span className="hidden sm:inline">MOVE CURSOR</span>
         </div>
+      </motion.div>
       </motion.div>
     </div>
   );

@@ -1,10 +1,11 @@
 "use client";
 
+import { useRef } from "react";
 import Image from "next/image";
-import { motion } from "framer-motion";
+import { motion, useScroll, useSpring, useTransform } from "framer-motion";
 import { GitCommit, Code2, Cpu, Rocket, SearchCheck } from "lucide-react";
 import { PROFILE } from "@/data/portfolio";
-import { ScrollLayer, ParallaxLayer } from "@/components/MotionLayer";
+import { ScrollLayer } from "@/components/MotionLayer";
 
 const PILLARS = [
   {
@@ -33,6 +34,87 @@ const PILLARS = [
   },
 ];
 
+function ScrollAnimatedLoreAvatar() {
+  const stageRef = useRef<HTMLDivElement>(null);
+  const { scrollYProgress } = useScroll({
+    target: stageRef,
+    offset: ["start end", "end start"],
+  });
+
+  const smooth = useSpring(scrollYProgress, {
+    stiffness: 150,
+    damping: 24,
+    restDelta: 0.001,
+  });
+
+  const cardRotateX = useTransform(smooth, [0, 0.5, 1], [11, 0, -9]);
+  const cardRotateY = useTransform(smooth, [0, 0.5, 1], [-12, 0, 10]);
+  const cardScale = useTransform(smooth, [0, 0.5, 1], [0.92, 1.03, 0.95]);
+  const imageY = useTransform(smooth, [0, 1], [-18, 18]);
+  const imageScale = useTransform(smooth, [0, 0.5, 1], [1.14, 1.03, 1.12]);
+  const scanTop = useTransform(smooth, [0.15, 0.85], ["-15%", "115%"]);
+  const badgeParallax = useTransform(smooth, [0, 1], [12, -12]);
+
+  return (
+    <div ref={stageRef} className="[perspective:1100px]">
+      <motion.div
+        style={{
+          rotateX: cardRotateX,
+          rotateY: cardRotateY,
+          scale: cardScale,
+          transformStyle: "preserve-3d",
+        }}
+        className="group relative overflow-hidden rounded-3xl border border-white/15 bg-[#0c0c16] shadow-[0_24px_75px_rgba(168,85,247,0.2)]"
+      >
+        <div className="relative h-80 sm:h-96 w-full overflow-hidden">
+          <motion.div
+            style={{ y: imageY, scale: imageScale }}
+            className="absolute inset-0"
+          >
+            <Image
+              src={PROFILE.avatars.boss}
+              alt="Indrajit Naskar Studio Portrait"
+              fill
+              sizes="(max-width: 1024px) 100vw, 42vw"
+              className="object-cover object-top"
+            />
+          </motion.div>
+
+          <div className="absolute inset-0 bg-gradient-to-t from-[#0c0c16] via-[#0c0c16]/30 to-transparent" />
+
+          {/* Scroll-driven Neon Holographic Scan Beam */}
+          <motion.div
+            style={{ top: scanTop }}
+            className="pointer-events-none absolute inset-x-0 h-14 bg-gradient-to-b from-transparent via-[#bef264]/35 to-transparent"
+          />
+
+          <motion.div
+            style={{ y: badgeParallax }}
+            className="absolute left-4 top-4 rounded-full border border-[#bef264]/40 bg-black/75 px-3 py-1 font-mono text-[11px] font-bold text-[#bef264] backdrop-blur"
+          >
+            KOLKATA → GLOBAL
+          </motion.div>
+          <motion.div
+            style={{ y: badgeParallax }}
+            className="absolute right-4 top-4 rounded-full border border-white/15 bg-black/75 px-3 py-1 font-mono text-[11px] text-slate-200 backdrop-blur"
+          >
+            B.TECH CSE &apos;24
+          </motion.div>
+
+          <div className="absolute inset-x-5 bottom-5">
+            <div className="font-mono text-xs text-[#22d3ee]">
+              @indrajit447 · ZYCON INFOTECH PVT LTD.
+            </div>
+            <div className="mt-1 font-[family-name:var(--font-syne)] text-2xl font-bold text-white">
+              Turning Complex Ideas Into Snappy Products.
+            </div>
+          </div>
+        </div>
+      </motion.div>
+    </div>
+  );
+}
+
 export default function AboutLoreSection() {
   return (
     <section id="lore" className="relative overflow-x-clip py-16 sm:py-24 px-4 sm:px-6">
@@ -56,42 +138,13 @@ export default function AboutLoreSection() {
 
         {/* Layer 2: Bento Grid */}
         <div className="grid gap-6 lg:grid-cols-12">
-          {/* Portrait Bento Card with Scroll Parallax */}
+          {/* Scroll-Animated 3D Portrait Bento Card */}
           <ScrollLayer
             layer={1}
             direction="left"
             className="min-w-0 lg:col-span-5"
           >
-            <ParallaxLayer distance={16}>
-              <div className="group relative overflow-hidden rounded-3xl border border-white/10 bg-[#0c0c16]">
-                <div className="relative h-80 sm:h-96 w-full overflow-hidden">
-                  <Image
-                    src={PROFILE.avatars.boss}
-                    alt="Indrajit Naskar Studio Portrait"
-                    fill
-                    sizes="(max-width: 1024px) 100vw, 42vw"
-                    className="object-cover object-top transition duration-700 group-hover:scale-105"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#0c0c16] via-[#0c0c16]/30 to-transparent" />
-
-                  <div className="absolute left-4 top-4 rounded-full border border-[#bef264]/40 bg-black/75 px-3 py-1 font-mono text-[11px] font-bold text-[#bef264] backdrop-blur">
-                    KOLKATA → GLOBAL
-                  </div>
-                  <div className="absolute right-4 top-4 rounded-full border border-white/15 bg-black/75 px-3 py-1 font-mono text-[11px] text-slate-200 backdrop-blur">
-                    B.TECH CSE &apos;24
-                  </div>
-
-                  <div className="absolute inset-x-5 bottom-5">
-                    <div className="font-mono text-xs text-[#22d3ee]">
-                      @indrajit447 · ZYCON INFOTECH PVT LTD.
-                    </div>
-                    <div className="mt-1 font-[family-name:var(--font-syne)] text-2xl font-bold text-white">
-                      Turning Complex Ideas Into Snappy Products.
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </ParallaxLayer>
+            <ScrollAnimatedLoreAvatar />
           </ScrollLayer>
 
           {/* Git Log Career Feed */}
