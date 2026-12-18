@@ -80,7 +80,7 @@ export default function AboutLoreSection() {
 
               <div className="absolute inset-x-5 bottom-5">
                 <div className="font-mono text-xs text-[#22d3ee]">
-                  @indrajit447 · ZYCON INFOTECH
+                  @indrajit447 · ZYCON INFOTECH PVT LTD.
                 </div>
                 <div className="mt-1 font-[family-name:var(--font-syne)] text-2xl font-bold text-white">
                   Turning Complex Ideas Into Snappy Products.
