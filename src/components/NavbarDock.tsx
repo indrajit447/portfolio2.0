@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { Terminal, Zap, Sparkles, Command } from "lucide-react";
 import { PROFILE } from "@/data/portfolio";
+import { ScrollProgressLaser } from "@/components/MotionLayer";
 
 interface NavbarDockProps {
   overdrive: boolean;
@@ -121,6 +122,8 @@ export default function NavbarDock({
           </div>
         </div>
       </header>
+
+      <ScrollProgressLaser />
 
       {/* Bottom Floating Spatial Dock */}
       <nav

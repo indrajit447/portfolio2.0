@@ -2,8 +2,10 @@
 
 import { useState } from "react";
 import dynamic from "next/dynamic";
+import { motion } from "framer-motion";
 import { Cpu, Layers } from "lucide-react";
 import { SKILLS, SkillNode } from "@/data/portfolio";
+import { ScrollLayer, ParallaxLayer } from "@/components/MotionLayer";
 
 const TechConstellation3D = dynamic(
   () => import("@/components/three/TechConstellation3D"),
@@ -30,31 +32,44 @@ export default function StackUniverseSection() {
   return (
     <section id="stack" className="relative overflow-x-clip py-16 sm:py-24 px-4 sm:px-6">
       <div className="mx-auto max-w-7xl">
-        <div className="mb-8 sm:mb-12 flex flex-col gap-3 sm:gap-4 md:flex-row md:items-end md:justify-between">
-          <div>
-            <div className="mb-2 font-mono text-[11px] sm:text-xs uppercase tracking-widest text-[#22d3ee]">
-              03 // 3D TECH CONSTELLATION
+        {/* Layer 1: Header */}
+        <ScrollLayer layer={0} direction="up">
+          <div className="mb-8 sm:mb-12 flex flex-col gap-3 sm:gap-4 md:flex-row md:items-end md:justify-between">
+            <div>
+              <div className="mb-2 font-mono text-[11px] sm:text-xs uppercase tracking-widest text-[#22d3ee]">
+                03 // 3D TECH CONSTELLATION
+              </div>
+              <h2 className="font-[family-name:var(--font-syne)] text-3xl font-extrabold text-white sm:text-5xl">
+                SPIN THE <span className="text-[#bef264]">STACK UNIVERSE.</span>
+              </h2>
             </div>
-            <h2 className="font-[family-name:var(--font-syne)] text-3xl font-extrabold text-white sm:text-5xl">
-              SPIN THE <span className="text-[#bef264]">STACK UNIVERSE.</span>
-            </h2>
+            <p className="max-w-md text-xs sm:text-sm text-slate-400">
+              Move your cursor across the 3D WebGL orb cluster or tap any floating node to inspect real-world mastery and production context.
+            </p>
           </div>
-          <p className="max-w-md text-xs sm:text-sm text-slate-400">
-            Move your cursor across the 3D WebGL orb cluster or tap any floating node to inspect real-world mastery and production context.
-          </p>
-        </div>
+        </ScrollLayer>
 
         <div className="grid gap-6 sm:gap-8 lg:grid-cols-12 items-start">
-          {/* Left: Interactive 3D WebGL Constellation */}
-          <div className="min-w-0 w-full lg:col-span-6">
-            <TechConstellation3D
-              selectedSkill={selectedSkill}
-              onSelectSkill={setSelectedSkill}
-            />
-          </div>
+          {/* Layer 2: Interactive 3D WebGL Constellation */}
+          <ScrollLayer
+            layer={1}
+            direction="depth"
+            className="min-w-0 w-full lg:col-span-6"
+          >
+            <ParallaxLayer distance={14}>
+              <TechConstellation3D
+                selectedSkill={selectedSkill}
+                onSelectSkill={setSelectedSkill}
+              />
+            </ParallaxLayer>
+          </ScrollLayer>
 
-          {/* Right: Active Node Inspector + Filterable Matrix */}
-          <div className="min-w-0 w-full lg:col-span-6 flex flex-col gap-4 sm:gap-5">
+          {/* Layer 3: Active Node Inspector + Filterable Matrix */}
+          <ScrollLayer
+            layer={2}
+            direction="right"
+            className="min-w-0 w-full lg:col-span-6 flex flex-col gap-4 sm:gap-5"
+          >
             {/* Active Node Inspector Card */}
             <div className="rounded-2xl sm:rounded-3xl border border-white/15 bg-[#0c0c16] p-4 sm:p-6 shadow-[0_20px_60px_rgba(34,211,238,0.12)]">
               <div className="flex items-start justify-between gap-3 sm:gap-4">
@@ -97,7 +112,7 @@ export default function StackUniverseSection() {
               </div>
             </div>
 
-            {/* Category Filter Pills (single scrollable row on mobile) */}
+            {/* Category Filter Pills */}
             <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
               {CATEGORIES.map((cat) => (
                 <button
@@ -117,12 +132,16 @@ export default function StackUniverseSection() {
 
             {/* Bento Skill Grid */}
             <div className="grid grid-cols-2 gap-2.5 sm:gap-3 sm:grid-cols-3">
-              {visibleSkills.map((skill) => {
+              {visibleSkills.map((skill, idx) => {
                 const active = selectedSkill.name === skill.name;
                 return (
-                  <button
+                  <motion.button
                     key={skill.name}
                     type="button"
+                    initial={{ opacity: 0, y: 12 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true, amount: 0.1 }}
+                    transition={{ duration: 0.35, delay: idx * 0.025 }}
                     onClick={() => setSelectedSkill(skill)}
                     className={`group min-w-0 cursor-pointer rounded-2xl border p-3 sm:p-3.5 text-left transition ${
                       active
@@ -143,11 +162,11 @@ export default function StackUniverseSection() {
                       <span className="truncate">{skill.experience}</span>
                       <span className="shrink-0 text-slate-200">{skill.level}%</span>
                     </div>
-                  </button>
+                  </motion.button>
                 );
               })}
             </div>
-          </div>
+          </ScrollLayer>
         </div>
       </div>
     </section>

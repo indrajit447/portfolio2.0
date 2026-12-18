@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { PROFILE } from "@/data/portfolio";
 import { TARGET_PHASES } from "@/components/three/Vault3DCanvas";
+import { ScrollLayer, ParallaxLayer } from "@/components/MotionLayer";
 
 const Vault3DCanvas = dynamic(
   () => import("@/components/three/Vault3DCanvas"),
@@ -87,9 +88,13 @@ export default function RecruiterPuzzleSection({
   };
 
   return (
-    <section id="puzzle" className="relative py-16 sm:py-24 px-4 sm:px-6">
+    <section id="puzzle" className="relative overflow-x-clip py-16 sm:py-24 px-4 sm:px-6">
       <div className="mx-auto max-w-7xl">
-        <div className="relative overflow-hidden rounded-[26px] sm:rounded-[32px] border border-[#a855f7]/35 bg-gradient-to-br from-[#0e0b1a] via-[#090912] to-[#120916] p-5 sm:p-10 shadow-[0_25px_90px_rgba(168,85,247,0.2)]">
+        <ScrollLayer
+          layer={0}
+          direction="depth"
+          className="relative overflow-hidden rounded-[26px] sm:rounded-[32px] border border-[#a855f7]/35 bg-gradient-to-br from-[#0e0b1a] via-[#090912] to-[#120916] p-5 sm:p-10 shadow-[0_25px_90px_rgba(168,85,247,0.2)]"
+        >
           {/* Header */}
           <div className="mb-8 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
             <div>
@@ -129,11 +134,13 @@ export default function RecruiterPuzzleSection({
 
           {/* 3D Vault + Controls Grid */}
           <div className="grid gap-8 lg:grid-cols-12 items-center">
-            <div className="lg:col-span-6">
-              <Vault3DCanvas rings={rings} solved={solved} />
-            </div>
+            <ScrollLayer layer={1} direction="left" className="min-w-0 lg:col-span-6">
+              <ParallaxLayer distance={12}>
+                <Vault3DCanvas rings={rings} solved={solved} />
+              </ParallaxLayer>
+            </ScrollLayer>
 
-            <div className="lg:col-span-6 space-y-4">
+            <ScrollLayer layer={2} direction="right" className="min-w-0 lg:col-span-6 space-y-4">
               {!solved ? (
                 <>
                   {AXES.map((axis, idx) => {
@@ -253,9 +260,9 @@ export default function RecruiterPuzzleSection({
                   </div>
                 </div>
               )}
-            </div>
+            </ScrollLayer>
           </div>
-        </div>
+        </ScrollLayer>
       </div>
     </section>
   );

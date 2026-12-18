@@ -4,45 +4,53 @@ import { motion } from "framer-motion";
 import { ArrowUpRight, Sparkles } from "lucide-react";
 import { GithubIcon } from "@/components/BrandIcons";
 import { PROJECTS } from "@/data/portfolio";
+import { ScrollLayer } from "@/components/MotionLayer";
 
 export default function ProjectsShowcase() {
   return (
-    <section id="builds" className="relative py-16 sm:py-24 px-4 sm:px-6">
+    <section id="builds" className="relative overflow-x-clip py-16 sm:py-24 px-4 sm:px-6">
       <div className="mx-auto max-w-7xl">
-        <div className="mb-12 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-          <div>
-            <div className="mb-2 font-mono text-xs uppercase tracking-widest text-[#a855f7]">
-              04 // SHIPPED BUILDS
+        {/* Layer 1: Header */}
+        <ScrollLayer layer={0} direction="up">
+          <div className="mb-10 sm:mb-12 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+            <div>
+              <div className="mb-2 font-mono text-xs uppercase tracking-widest text-[#a855f7]">
+                04 // SHIPPED BUILDS
+              </div>
+              <h2 className="font-[family-name:var(--font-syne)] text-3xl font-extrabold text-white sm:text-5xl">
+                PRODUCTION <span className="text-[#ff2a5f]">RELEASES.</span>
+              </h2>
             </div>
-            <h2 className="font-[family-name:var(--font-syne)] text-3xl font-extrabold text-white sm:text-5xl">
-              PRODUCTION <span className="text-[#ff2a5f]">RELEASES.</span>
-            </h2>
+
+            <a
+              href="https://github.com/indrajit447?tab=repositories"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex w-fit items-center gap-2 rounded-full border border-white/15 bg-white/[0.04] px-4 py-2 font-mono text-xs font-semibold text-slate-200 transition hover:border-[#bef264] hover:text-[#bef264]"
+            >
+              <GithubIcon className="h-4 w-4" />
+              <span>ALL 28+ REPOS ON GITHUB</span>
+              <ArrowUpRight className="h-3.5 w-3.5" />
+            </a>
           </div>
+        </ScrollLayer>
 
-          <a
-            href="https://github.com/indrajit447?tab=repositories"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex w-fit items-center gap-2 rounded-full border border-white/15 bg-white/[0.04] px-4 py-2 font-mono text-xs font-semibold text-slate-200 transition hover:border-[#bef264] hover:text-[#bef264]"
-          >
-            <GithubIcon className="h-4 w-4" />
-            <span>ALL 28+ REPOS ON GITHUB</span>
-            <ArrowUpRight className="h-3.5 w-3.5" />
-          </a>
-        </div>
-
+        {/* Layer 2+: Staggered Project Cards */}
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {PROJECTS.map((project, idx) => (
             <motion.article
               key={project.id}
-              initial={{ opacity: 0, y: 24 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: idx * 0.06 }}
+              initial={{ opacity: 0, y: 32, scale: 0.96 }}
+              whileInView={{ opacity: 1, y: 0, scale: 1 }}
+              viewport={{ once: true, amount: 0.12 }}
+              transition={{
+                duration: 0.52,
+                delay: (idx % 3) * 0.1,
+                ease: [0.22, 1, 0.36, 1],
+              }}
               whileHover={{ y: -6 }}
-              className="group relative flex flex-col justify-between overflow-hidden rounded-3xl border border-white/10 bg-[#0c0c16] p-6 transition-shadow hover:border-white/25 hover:shadow-[0_20px_70px_rgba(168,85,247,0.18)]"
+              className="group relative flex min-w-0 flex-col justify-between overflow-hidden rounded-3xl border border-white/10 bg-[#0c0c16] p-6 transition-shadow hover:border-white/25 hover:shadow-[0_20px_70px_rgba(168,85,247,0.18)]"
             >
-              {/* Top Neon Accent Line */}
               <div
                 className="absolute inset-x-0 top-0 h-1 opacity-80 transition-opacity group-hover:opacity-100"
                 style={{ backgroundColor: project.accent }}

@@ -1,44 +1,47 @@
 "use client";
 
-import { motion } from "framer-motion";
 import { Briefcase, GraduationCap, ShieldCheck, Calendar, MapPin } from "lucide-react";
 import { EXPERIENCES, EDUCATION, CERTIFICATIONS } from "@/data/portfolio";
+import { ScrollLayer } from "@/components/MotionLayer";
 
 export default function JourneySection() {
   return (
-    <section id="journey" className="relative py-16 sm:py-24 px-4 sm:px-6">
+    <section id="journey" className="relative overflow-x-clip py-16 sm:py-24 px-4 sm:px-6">
       <div className="mx-auto max-w-7xl">
-        <div className="mb-12">
-          <div className="mb-2 font-mono text-xs uppercase tracking-widest text-[#ff2a5f]">
-            05 // CAREER QUEST LOG
+        {/* Layer 1: Header */}
+        <ScrollLayer layer={0} direction="up">
+          <div className="mb-10 sm:mb-12">
+            <div className="mb-2 font-mono text-xs uppercase tracking-widest text-[#ff2a5f]">
+              05 // CAREER QUEST LOG
+            </div>
+            <h2 className="font-[family-name:var(--font-syne)] text-3xl font-extrabold text-white sm:text-5xl">
+              EXPERIENCE, DEGREE <span className="text-[#22d3ee]">&amp; CREDENTIALS.</span>
+            </h2>
           </div>
-          <h2 className="font-[family-name:var(--font-syne)] text-3xl font-extrabold text-white sm:text-5xl">
-            EXPERIENCE, DEGREE <span className="text-[#22d3ee]">&amp; CREDENTIALS.</span>
-          </h2>
-        </div>
+        </ScrollLayer>
 
         <div className="grid gap-8 lg:grid-cols-12">
-          {/* Experience Column */}
-          <div className="lg:col-span-7 space-y-5">
-            <div className="flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-wider text-slate-300">
-              <Briefcase className="h-4 w-4 text-[#bef264]" />
-              <span>WORK &amp; INTERNSHIPS</span>
-            </div>
+          {/* Layer 2: Experience Column */}
+          <div className="min-w-0 lg:col-span-7 space-y-5">
+            <ScrollLayer layer={0} direction="left">
+              <div className="flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-wider text-slate-300">
+                <Briefcase className="h-4 w-4 text-[#bef264]" />
+                <span>WORK &amp; INTERNSHIPS</span>
+              </div>
+            </ScrollLayer>
 
             {EXPERIENCES.map((exp, idx) => (
-              <motion.div
+              <ScrollLayer
                 key={exp.company}
-                initial={{ opacity: 0, x: -16 }}
-                whileInView={{ opacity: 1, x: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: idx * 0.08 }}
+                layer={idx + 1}
+                direction="left"
                 className="relative rounded-3xl border border-white/10 bg-[#0c0c16] p-6 transition hover:border-white/25"
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <div className="flex items-center gap-2">
                       <span
-                        className="h-2.5 w-2.5 rounded-full"
+                        className="h-2.5 w-2.5 shrink-0 rounded-full"
                         style={{ backgroundColor: exp.accent }}
                       />
                       <h3 className="font-[family-name:var(--font-syne)] text-xl font-bold text-white">
@@ -99,20 +102,24 @@ export default function JourneySection() {
                     </span>
                   ))}
                 </div>
-              </motion.div>
+              </ScrollLayer>
             ))}
           </div>
 
-          {/* Education & Certifications Column */}
-          <div className="lg:col-span-5 space-y-5">
-            <div className="flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-wider text-slate-300">
-              <GraduationCap className="h-4 w-4 text-[#a855f7]" />
-              <span>EDUCATION</span>
-            </div>
+          {/* Layer 3: Education & Certifications Column */}
+          <div className="min-w-0 lg:col-span-5 space-y-5">
+            <ScrollLayer layer={0} direction="right">
+              <div className="flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-wider text-slate-300">
+                <GraduationCap className="h-4 w-4 text-[#a855f7]" />
+                <span>EDUCATION</span>
+              </div>
+            </ScrollLayer>
 
-            {EDUCATION.map((edu) => (
-              <div
+            {EDUCATION.map((edu, idx) => (
+              <ScrollLayer
                 key={edu.degree}
+                layer={idx + 1}
+                direction="right"
                 className="rounded-3xl border border-white/10 bg-[#0c0c16] p-6"
               >
                 <div className="flex items-center justify-between gap-2">
@@ -144,18 +151,22 @@ export default function JourneySection() {
                     </li>
                   ))}
                 </ul>
-              </div>
+              </ScrollLayer>
             ))}
 
-            <div className="pt-2 flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-wider text-slate-300">
-              <ShieldCheck className="h-4 w-4 text-[#22d3ee]" />
-              <span>VERIFIED CERTIFICATIONS</span>
-            </div>
+            <ScrollLayer layer={2} direction="right">
+              <div className="pt-2 flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-wider text-slate-300">
+                <ShieldCheck className="h-4 w-4 text-[#22d3ee]" />
+                <span>VERIFIED CERTIFICATIONS</span>
+              </div>
+            </ScrollLayer>
 
             <div className="grid gap-4">
-              {CERTIFICATIONS.map((cert) => (
-                <div
+              {CERTIFICATIONS.map((cert, idx) => (
+                <ScrollLayer
                   key={cert.credentialId}
+                  layer={idx + 2}
+                  direction="depth"
                   className="rounded-2xl border border-white/10 bg-[#0c0c16] p-5"
                 >
                   <div className="flex items-center justify-between gap-2">
@@ -178,7 +189,7 @@ export default function JourneySection() {
                       </span>
                     ))}
                   </div>
-                </div>
+                </ScrollLayer>
               ))}
             </div>
           </div>

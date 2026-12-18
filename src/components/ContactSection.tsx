@@ -16,6 +16,7 @@ import {
   InstagramIcon,
 } from "@/components/BrandIcons";
 import { PROFILE } from "@/data/portfolio";
+import { ScrollLayer } from "@/components/MotionLayer";
 
 export default function ContactSection() {
   const [form, setForm] = useState({ name: "", email: "", message: "" });
@@ -59,25 +60,27 @@ export default function ContactSection() {
   };
 
   return (
-    <footer id="contact" className="relative border-t border-white/10 pt-16 sm:pt-24 pb-28 sm:pb-32 px-4 sm:px-6">
+    <footer id="contact" className="relative overflow-x-clip border-t border-white/10 pt-16 sm:pt-24 pb-28 sm:pb-32 px-4 sm:px-6">
       <div className="mx-auto max-w-7xl">
-        <div className="mb-12 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-          <div>
-            <div className="mb-2 font-mono text-xs uppercase tracking-widest text-[#bef264]">
-              07 // PING TERMINAL
+        <ScrollLayer layer={0} direction="up">
+          <div className="mb-12 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+            <div>
+              <div className="mb-2 font-mono text-xs uppercase tracking-widest text-[#bef264]">
+                07 // PING TERMINAL
+              </div>
+              <h2 className="font-[family-name:var(--font-syne)] text-3xl font-extrabold text-white sm:text-5xl">
+                LET&apos;S BUILD SOMETHING <span className="text-[#a855f7]">UNFORGETTABLE.</span>
+              </h2>
             </div>
-            <h2 className="font-[family-name:var(--font-syne)] text-3xl font-extrabold text-white sm:text-5xl">
-              LET&apos;S BUILD SOMETHING <span className="text-[#a855f7]">UNFORGETTABLE.</span>
-            </h2>
+            <p className="max-w-md text-sm text-slate-400">
+              Open for full-time SWE roles, high-impact freelance builds, and technical collaborations. Response time &lt; 24h.
+            </p>
           </div>
-          <p className="max-w-md text-sm text-slate-400">
-            Open for full-time SWE roles, high-impact freelance builds, and technical collaborations. Response time &lt; 24h.
-          </p>
-        </div>
+        </ScrollLayer>
 
         <div className="grid gap-8 lg:grid-cols-12">
           {/* Left: Direct Channels */}
-          <div className="lg:col-span-5 space-y-4">
+          <ScrollLayer layer={1} direction="left" className="min-w-0 lg:col-span-5 space-y-4">
             <div className="rounded-2xl border border-white/10 bg-[#0c0c16] p-5 flex items-center justify-between">
               <div className="flex items-center gap-3.5">
                 <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#a855f7]/15 text-[#a855f7]">
@@ -164,10 +167,10 @@ export default function ContactSection() {
                 <span>IG</span>
               </a>
             </div>
-          </div>
+          </ScrollLayer>
 
           {/* Right: Terminal Contact Form */}
-          <div className="lg:col-span-7 rounded-3xl border border-white/10 bg-[#0c0c16] p-6 sm:p-8">
+          <ScrollLayer layer={2} direction="right" className="min-w-0 lg:col-span-7 rounded-3xl border border-white/10 bg-[#0c0c16] p-6 sm:p-8">
             {status === "sent" ? (
               <div className="flex h-full min-h-[300px] flex-col items-center justify-center text-center">
                 <CheckCircle2 className="h-14 w-14 text-[#bef264]" />
@@ -256,7 +259,7 @@ export default function ContactSection() {
                 </button>
               </form>
             )}
-          </div>
+          </ScrollLayer>
         </div>
 
         {/* Footer Bottom Line */}
