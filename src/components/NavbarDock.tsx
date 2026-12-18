@@ -125,7 +125,7 @@ export default function NavbarDock({
       {/* Bottom Floating Spatial Dock */}
       <nav
         aria-label="Primary Section Dock"
-        className="fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-1/2 z-40 w-max max-w-[95vw] -translate-x-1/2"
+        className="fixed bottom-[max(0.65rem,env(safe-area-inset-bottom))] left-1/2 z-40 w-max max-w-[96vw] -translate-x-1/2"
       >
         <div className="no-scrollbar flex items-center gap-0.5 sm:gap-1 overflow-x-auto rounded-full border border-white/15 bg-[#0c0c16]/90 p-1 sm:p-1.5 shadow-[0_15px_45px_rgba(0,0,0,0.8)] backdrop-blur-xl">
           {NAV_ITEMS.map((item) => {
@@ -134,7 +134,7 @@ export default function NavbarDock({
               <a
                 key={item.id}
                 href={`#${item.id}`}
-                className={`whitespace-nowrap rounded-full px-2.5 py-1.5 sm:px-3 font-mono text-[10px] sm:text-[11px] font-semibold transition-all ${
+                className={`whitespace-nowrap rounded-full px-2 py-1.5 sm:px-3 font-mono text-[9.5px] sm:text-[11px] font-semibold transition-all ${
                   active
                     ? "bg-[#bef264] text-black shadow-[0_0_16px_rgba(190,242,100,0.45)]"
                     : "text-slate-300 hover:bg-white/10 hover:text-white"
@@ -142,7 +142,7 @@ export default function NavbarDock({
               >
                 {item.id === "puzzle" ? (
                   <span className="inline-flex items-center gap-1">
-                    <Sparkles className="h-3 w-3" />
+                    <Sparkles className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
                     <span className="sm:hidden">{item.shortLabel}</span>
                     <span className="hidden sm:inline">{item.label}</span>
                   </span>

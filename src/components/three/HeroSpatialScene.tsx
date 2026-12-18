@@ -12,8 +12,8 @@ function SpatialCore({ overdrive }: { overdrive: boolean }) {
   const knotRef = useRef<THREE.Mesh>(null);
   const { viewport } = useThree();
   const isCompact = viewport.width < 7;
-  const corePos: [number, number, number] = isCompact ? [0, -0.4, -2.2] : [2.2, 0.2, -1.5];
-  const coreScale = isCompact ? 0.85 : 1;
+  const corePos: [number, number, number] = isCompact ? [0, 0.85, -2.5] : [2.2, 0.2, -1.5];
+  const coreScale = isCompact ? 0.62 : 1;
 
   useFrame((state, delta) => {
     const speed = overdrive ? 1.8 : 0.7;
@@ -68,21 +68,25 @@ function SpatialCore({ overdrive }: { overdrive: boolean }) {
 
       {/* Outer Orbital Neon Ring 1 */}
       <mesh ref={ring1Ref} position={corePos} scale={coreScale} rotation={[Math.PI / 3, 0.2, 0]}>
-        <torusGeometry args={[2.35, 0.025, 16, 100]} />
+        <torusGeometry args={[2.35, 0.02, 16, 100]} />
         <meshStandardMaterial
           color="#ff2a5f"
           emissive="#ff2a5f"
-          emissiveIntensity={1.6}
+          emissiveIntensity={isCompact ? 0.9 : 1.6}
+          transparent
+          opacity={isCompact ? 0.5 : 0.9}
         />
       </mesh>
 
       {/* Outer Orbital Neon Ring 2 */}
       <mesh ref={ring2Ref} position={corePos} scale={coreScale} rotation={[-Math.PI / 4, 0.5, 0]}>
-        <torusGeometry args={[2.85, 0.018, 16, 100]} />
+        <torusGeometry args={[2.85, 0.015, 16, 100]} />
         <meshStandardMaterial
           color={overdrive ? "#bef264" : "#22d3ee"}
           emissive={overdrive ? "#bef264" : "#22d3ee"}
-          emissiveIntensity={1.4}
+          emissiveIntensity={isCompact ? 0.8 : 1.4}
+          transparent
+          opacity={isCompact ? 0.45 : 0.85}
         />
       </mesh>
 
