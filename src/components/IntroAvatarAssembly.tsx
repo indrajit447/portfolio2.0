@@ -8,9 +8,29 @@ import { PROFILE } from "@/data/portfolio";
 
 const GRID = 4;
 const TOTAL = GRID * GRID;
+const LETTERS = ["I", "N", "D", "R", "A", "J", "I", "T"] as const;
 
-// Spiral-out order: center face connects first, then outer rim locks in
-const CONNECT_ORDER = [5, 6, 10, 9, 4, 1, 2, 7, 11, 14, 13, 8, 0, 3, 15, 12];
+// 8 letters x 2 shards each = 16 shards in a 4x4 grid (spiral/face-first pairs)
+const LETTER_SHARD_PAIRS: [number, number][] = [
+  [5, 6],   // I -> center eyes/upper face
+  [9, 10],  // N -> lower face/collar
+  [1, 2],   // D -> top hair crown
+  [4, 7],   // R -> mid-left & mid-right
+  [8, 11],  // A -> lower-left & lower-right
+  [13, 14], // J -> bottom suit center
+  [0, 3],   // I -> top corners
+  [12, 15], // T -> bottom corners -> completes entire image
+];
+
+// Reverse lookup: tileIdx (0..15) -> { letterIdx (0..7), letter }
+const TILE_META = (() => {
+  const map: { letterIdx: number; letter: string }[] = Array.from({ length: TOTAL });
+  LETTER_SHARD_PAIRS.forEach(([a, b], letterIdx) => {
+    map[a] = { letterIdx, letter: LETTERS[letterIdx] };
+    map[b] = { letterIdx, letter: LETTERS[letterIdx] };
+  });
+  return map;
+})();
 
 // Deterministic scattered starting offsets for each tile index (0..15)
 const SCATTER_OFFSETS = [
@@ -37,18 +57,18 @@ export default function IntroAvatarAssembly({
 }: {
   onComplete: () => void;
 }) {
-  const [connectedCount, setConnectedCount] = useState(0);
+  // 0..8 letters activated one by one
+  const [letterStep, setLetterStep] = useState(0);
   const [assembled, setAssembled] = useState(false);
 
   useEffect(() => {
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
 
-    // Respect reduced motion preference
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduced) {
       const t = setTimeout(() => {
-        setConnectedCount(TOTAL);
+        setLetterStep(LETTERS.length);
         setAssembled(true);
         onComplete();
       }, 400);
@@ -61,11 +81,11 @@ export default function IntroAvatarAssembly({
     let step = 0;
     const interval = setInterval(() => {
       step += 1;
-      setConnectedCount(step);
-      if (step >= TOTAL) {
+      setLetterStep(step);
+      if (step >= LETTERS.length) {
         clearInterval(interval);
       }
-    }, 105);
+    }, 235);
 
     return () => {
       clearInterval(interval);
@@ -74,16 +94,17 @@ export default function IntroAvatarAssembly({
   }, [onComplete]);
 
   useEffect(() => {
-    if (connectedCount < TOTAL) return;
-    const assembleTimer = setTimeout(() => setAssembled(true), 260);
-    const exitTimer = setTimeout(() => onComplete(), 1150);
+    if (letterStep < LETTERS.length) return;
+    const assembleTimer = setTimeout(() => setAssembled(true), 280);
+    const exitTimer = setTimeout(() => onComplete(), 1250);
     return () => {
       clearTimeout(assembleTimer);
       clearTimeout(exitTimer);
     };
-  }, [connectedCount, onComplete]);
+  }, [letterStep, onComplete]);
 
-  const progress = Math.round((connectedCount / TOTAL) * 100);
+  const connectedShards = Math.min(TOTAL, letterStep * 2);
+  const progress = Math.round((letterStep / LETTERS.length) * 100);
 
   return (
     <motion.div
@@ -112,33 +133,64 @@ export default function IntroAvatarAssembly({
         <ArrowRight className="h-3.5 w-3.5" />
       </button>
 
-      {/* Top Welcome Header */}
+      {/* Top Welcome + Alphabet Lockup */}
       <motion.div
         initial={{ opacity: 0, y: -12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.45 }}
-        className="relative z-10 mb-5 sm:mb-7 text-center"
+        className="relative z-10 mb-5 sm:mb-6 text-center"
       >
-        <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-[#bef264]/40 bg-[#bef264]/10 px-3 py-1 font-mono text-[10px] sm:text-xs font-bold text-[#bef264]">
+        <div className="mb-2.5 inline-flex items-center gap-2 rounded-full border border-[#bef264]/40 bg-[#bef264]/10 px-3 py-1 font-mono text-[10px] sm:text-xs font-bold text-[#bef264]">
           <Sparkles className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
           <span>
-            {assembled ? "IDENTITY LOCKED // ENTERING" : "ASSEMBLING DEVELOPER AVATAR"}
+            {assembled
+              ? "INDRAJIT LOCKED // ENTERING SITE"
+              : "WELCOME TO INDRAJIT'S PORTFOLIO"}
           </span>
         </div>
 
-        <h1 className="font-[family-name:var(--font-syne)] text-2xl font-extrabold tracking-tight text-white sm:text-4xl">
-          WELCOME TO{" "}
-          <span className="bg-gradient-to-r from-[#bef264] via-[#a855f7] to-[#ff2a5f] bg-clip-text text-transparent">
-            INDRAJIT&apos;S
-          </span>{" "}
-          PORTFOLIO
-        </h1>
+        {/* Letter-by-letter I N D R A J I T Tiles */}
+        <div className="flex items-center justify-center gap-1.5 sm:gap-2">
+          {LETTERS.map((char, idx) => {
+            const active = idx < letterStep;
+            const current = idx === letterStep - 1 && !assembled;
+            return (
+              <motion.div
+                key={`${char}-${idx}`}
+                initial={{ opacity: 0.25, y: 8, scale: 0.85 }}
+                animate={
+                  active
+                    ? {
+                        opacity: 1,
+                        y: 0,
+                        scale: current ? 1.14 : 1,
+                      }
+                    : {
+                        opacity: 0.28,
+                        y: 4,
+                        scale: 0.9,
+                      }
+                }
+                transition={{ type: "spring", stiffness: 420, damping: 22 }}
+                className={`flex h-9 w-8 sm:h-12 sm:w-11 items-center justify-center rounded-xl border font-[family-name:var(--font-syne)] text-lg sm:text-2xl font-extrabold transition-colors ${
+                  assembled
+                    ? "border-[#bef264]/70 bg-[#bef264] text-black shadow-[0_0_24px_rgba(190,242,100,0.5)]"
+                    : active
+                    ? "border-[#ff2a5f]/70 bg-gradient-to-b from-[#a855f7]/35 to-[#ff2a5f]/25 text-white shadow-[0_0_18px_rgba(255,42,95,0.4)]"
+                    : "border-white/10 bg-white/[0.03] text-slate-500"
+                }`}
+              >
+                {char}
+              </motion.div>
+            );
+          })}
+        </div>
       </motion.div>
 
       {/* 4x4 Avatar Tile Assembly Stage */}
       <div className="relative z-10 [perspective:1000px]">
         <div
-          className={`relative w-[216px] h-[288px] sm:w-[264px] sm:h-[352px] rounded-3xl p-2 transition-all duration-500 ${
+          className={`relative w-[212px] h-[282px] sm:w-[260px] sm:h-[346px] rounded-3xl p-2 transition-all duration-500 ${
             assembled
               ? "border border-[#bef264]/60 bg-[#0d0d18]/90 shadow-[0_0_70px_rgba(255,42,95,0.45)]"
               : "border border-white/15 bg-[#0a0a14]/80 shadow-[0_20px_60px_rgba(168,85,247,0.25)]"
@@ -154,13 +206,13 @@ export default function IntroAvatarAssembly({
               }}
             />
 
-            {/* 16 Puzzle Tiles connecting one by one */}
+            {/* 16 Puzzle Tiles unlocked in pairs by each I-N-D-R-A-J-I-T letter */}
             <div className="relative grid h-full w-full grid-cols-4 grid-rows-4">
               {Array.from({ length: TOTAL }).map((_, tileIdx) => {
                 const row = Math.floor(tileIdx / GRID);
                 const col = tileIdx % GRID;
-                const orderPosition = CONNECT_ORDER.indexOf(tileIdx);
-                const isConnected = orderPosition < connectedCount;
+                const { letterIdx, letter } = TILE_META[tileIdx];
+                const isConnected = letterIdx < letterStep;
                 const offset = SCATTER_OFFSETS[tileIdx];
 
                 return (
@@ -190,7 +242,7 @@ export default function IntroAvatarAssembly({
                             rotate: offset.r,
                             rotateY: offset.ry,
                             scale: 0.45,
-                            opacity: 0.14,
+                            opacity: 0.22,
                           }
                     }
                     transition={{
@@ -199,7 +251,7 @@ export default function IntroAvatarAssembly({
                       damping: 24,
                       mass: 0.75,
                     }}
-                    className={`relative h-full w-full transition-colors duration-300 ${
+                    className={`relative flex h-full w-full items-center justify-center transition-colors duration-300 ${
                       assembled
                         ? "border-0"
                         : isConnected
@@ -214,12 +266,18 @@ export default function IntroAvatarAssembly({
                       }%`,
                       backgroundRepeat: "no-repeat",
                     }}
-                  />
+                  >
+                    {!isConnected && (
+                      <span className="rounded bg-black/75 px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#bef264]">
+                        {letter}
+                      </span>
+                    )}
+                  </motion.div>
                 );
               })}
             </div>
 
-            {/* Seamless Final High-DPI Avatar Overlay once all 16 pieces connect */}
+            {/* Seamless Final High-DPI Avatar Overlay once all letters & shards connect */}
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: assembled ? 1 : 0 }}
@@ -231,7 +289,7 @@ export default function IntroAvatarAssembly({
                 alt="Indrajit Naskar Assembled Avatar"
                 fill
                 priority
-                sizes="(max-width: 640px) 216px, 264px"
+                sizes="(max-width: 640px) 212px, 260px"
                 className="object-cover object-top"
               />
             </motion.div>
@@ -250,10 +308,11 @@ export default function IntroAvatarAssembly({
       </div>
 
       {/* Bottom Telemetry Progress */}
-      <div className="relative z-10 mt-6 w-full max-w-[264px] sm:max-w-[300px]">
+      <div className="relative z-10 mt-5 sm:mt-6 w-full max-w-[260px] sm:max-w-[300px]">
         <div className="mb-2 flex items-center justify-between font-mono text-[10px] sm:text-xs text-slate-400">
           <span>
-            SHARDS CONNECTED: <strong className="text-white">{connectedCount}/{TOTAL}</strong>
+            LETTERS: <strong className="text-white">{letterStep}/{LETTERS.length}</strong> · SHARDS:{" "}
+            <strong className="text-white">{connectedShards}/{TOTAL}</strong>
           </span>
           <span className="font-bold text-[#bef264]">{progress}%</span>
         </div>
@@ -262,7 +321,7 @@ export default function IntroAvatarAssembly({
             className="h-full rounded-full bg-gradient-to-r from-[#ff2a5f] via-[#a855f7] to-[#bef264]"
             initial={{ width: "0%" }}
             animate={{ width: `${progress}%` }}
-            transition={{ duration: 0.12 }}
+            transition={{ duration: 0.16 }}
           />
         </div>
       </div>
