@@ -48,7 +48,7 @@ export const PROFILE = {
   cvUrl: "https://limewire.com/d/bZ9MA#wPyvm9YbPR",
   avatars: {
     hero: "/images/avatar-hero.png",
-    boss: "/images/avatar-boss.png",
+    boss: "/images/avatar-boss.jpg",
   },
   socials: [
     {

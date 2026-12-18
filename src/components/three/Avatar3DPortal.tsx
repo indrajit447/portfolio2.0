@@ -77,7 +77,7 @@ export default function Avatar3DPortal({ overdrive = false }: { overdrive?: bool
         >
           <span className="flex items-center gap-1.5 text-[#bef264]">
             <span className="h-2 w-2 animate-ping rounded-full bg-[#bef264]" />
-            {mode === "hero" ? "AVATAR // RIM-LIT" : "AVATAR // STEALTH"}
+            {mode === "hero" ? "AVATAR // RIM-LIT" : "AVATAR // STUDIO"}
           </span>
           <span className="rounded-full border border-white/10 bg-white/5 px-2 py-0.5 text-[9px] sm:text-[10px] text-slate-300">
             ID: 447-KOL
@@ -130,7 +130,7 @@ export default function Avatar3DPortal({ overdrive = false }: { overdrive?: bool
           >
             <Image
               src={PROFILE.avatars.boss}
-              alt="Indrajit Naskar Executive Shades Avatar"
+              alt="Indrajit Naskar Studio Portrait"
               fill
               sizes="(max-width: 640px) 272px, 360px"
               className="object-cover object-top"
