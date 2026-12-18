@@ -35,8 +35,15 @@ export default function JourneySection() {
                 key={exp.company}
                 layer={idx + 1}
                 direction="left"
-                className="relative rounded-3xl border border-white/10 bg-[#0c0c16] p-6 transition hover:border-white/25"
+                className="group relative overflow-hidden rounded-3xl border border-white/12 bg-[#0c0c16] p-6 transition hover:-translate-y-1 hover:border-white/25"
               >
+                <div
+                  className="absolute inset-x-0 top-0 h-1 opacity-80"
+                  style={{ backgroundColor: exp.accent }}
+                />
+                <div className="mb-2 font-mono text-[10px] tracking-widest text-slate-500">
+                  QUEST 0{idx + 1} / 0{EXPERIENCES.length}
+                </div>
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <div className="flex items-center gap-2">
@@ -120,8 +127,12 @@ export default function JourneySection() {
                 key={edu.degree}
                 layer={idx + 1}
                 direction="right"
-                className="rounded-3xl border border-white/10 bg-[#0c0c16] p-6"
+                className="relative overflow-hidden rounded-3xl border border-white/12 bg-[#0c0c16] p-6 transition hover:-translate-y-1 hover:border-white/25"
               >
+                <div
+                  className="absolute inset-x-0 top-0 h-1 opacity-80"
+                  style={{ backgroundColor: edu.accent }}
+                />
                 <div className="flex items-center justify-between gap-2">
                   <span
                     className="rounded-full px-2.5 py-0.5 font-mono text-[10px] font-bold text-black"
