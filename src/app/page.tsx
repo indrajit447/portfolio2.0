@@ -1,6 +1,8 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
+import { AnimatePresence } from "framer-motion";
+import IntroAvatarAssembly from "@/components/IntroAvatarAssembly";
 import NavbarDock from "@/components/NavbarDock";
 import CommandPalette from "@/components/CommandPalette";
 import HeroSection from "@/components/HeroSection";
@@ -13,9 +15,14 @@ import RecruiterPuzzleSection from "@/components/RecruiterPuzzleSection";
 import ContactSection from "@/components/ContactSection";
 
 export default function HomePage() {
+  const [introDone, setIntroDone] = useState(false);
   const [overdrive, setOverdrive] = useState(false);
   const [cipherSolved, setCipherSolved] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
+
+  const handleIntroComplete = useCallback(() => {
+    setIntroDone(true);
+  }, []);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -39,6 +46,12 @@ export default function HomePage() {
         overdrive ? "ring-1 ring-inset ring-[#bef264]/20" : ""
       }`}
     >
+      <AnimatePresence>
+        {!introDone && (
+          <IntroAvatarAssembly onComplete={handleIntroComplete} />
+        )}
+      </AnimatePresence>
+
       <NavbarDock
         overdrive={overdrive}
         onToggleOverdrive={() => setOverdrive((prev) => !prev)}
