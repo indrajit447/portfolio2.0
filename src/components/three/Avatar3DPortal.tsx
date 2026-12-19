@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import Image from "next/image";
 import {
   motion,
@@ -16,10 +16,32 @@ export default function Avatar3DPortal({ overdrive = false }: { overdrive?: bool
   const [mode, setMode] = useState<"hero" | "boss">("hero");
   const [flipRotation, setFlipRotation] = useState(0);
   const wrapperRef = useRef<HTMLDivElement>(null);
-  const cardRef = useRef<HTMLDivElement>(null);
 
-  const mouseX = useMotionValue(0);
-  const mouseY = useMotionValue(0);
+  // Normalized global cursor position in [-0.5, 0.5]
+  const cursorX = useMotionValue(0);
+  const cursorY = useMotionValue(0);
+
+  useEffect(() => {
+    const onPointerMove = (e: PointerEvent) => {
+      if (e.pointerType === "touch") return;
+      const nx = e.clientX / window.innerWidth - 0.5;
+      const ny = e.clientY / window.innerHeight - 0.5;
+      cursorX.set(Math.max(-0.5, Math.min(0.5, nx)));
+      cursorY.set(Math.max(-0.5, Math.min(0.5, ny)));
+    };
+
+    const onMouseLeaveWindow = () => {
+      cursorX.set(0);
+      cursorY.set(0);
+    };
+
+    window.addEventListener("pointermove", onPointerMove, { passive: true });
+    document.addEventListener("mouseleave", onMouseLeaveWindow);
+    return () => {
+      window.removeEventListener("pointermove", onPointerMove);
+      document.removeEventListener("mouseleave", onMouseLeaveWindow);
+    };
+  }, [cursorX, cursorY]);
 
   const { scrollYProgress } = useScroll({
     target: wrapperRef,
@@ -44,30 +66,39 @@ export default function Avatar3DPortal({ overdrive = false }: { overdrive?: bool
   );
   const scrollSheenX = useTransform(scrollYProgress, [0, 0.75], ["-120%", "220%"]);
 
-  const rotateX = useSpring(useTransform(mouseY, [-0.5, 0.5], [15, -15]), {
-    stiffness: 220,
-    damping: 24,
-  });
-  const rotateY = useSpring(useTransform(mouseX, [-0.5, 0.5], [-18, 18]), {
-    stiffness: 220,
-    damping: 24,
-  });
+  // Magnetic card translation + 3D tilt following cursor direction
+  const springConfig = { stiffness: 165, damping: 20, mass: 0.85 };
+  const moveX = useSpring(useTransform(cursorX, [-0.5, 0.5], [-36, 36]), springConfig);
+  const moveY = useSpring(useTransform(cursorY, [-0.5, 0.5], [-24, 24]), springConfig);
+  const rotateX = useSpring(useTransform(cursorY, [-0.5, 0.5], [16, -16]), springConfig);
+  const rotateY = useSpring(useTransform(cursorX, [-0.5, 0.5], [-22, 22]), springConfig);
+  const rotateZ = useSpring(useTransform(cursorX, [-0.5, 0.5], [-3.5, 3.5]), springConfig);
 
-  const glareX = useTransform(mouseX, [-0.5, 0.5], ["10%", "90%"]);
-  const glareY = useTransform(mouseY, [-0.5, 0.5], ["10%", "90%"]);
+  // Multi-layer internal 3D parallax
+  const glowX = useSpring(useTransform(cursorX, [-0.5, 0.5], [-48, 48]), springConfig);
+  const glowY = useSpring(useTransform(cursorY, [-0.5, 0.5], [-34, 34]), springConfig);
+  const gridX = useSpring(useTransform(cursorX, [-0.5, 0.5], [12, -12]), springConfig);
+  const gridY = useSpring(useTransform(cursorY, [-0.5, 0.5], [10, -10]), springConfig);
+  const portraitX = useSpring(useTransform(cursorX, [-0.5, 0.5], [-14, 14]), springConfig);
+  const portraitY = useSpring(useTransform(cursorY, [-0.5, 0.5], [-10, 10]), springConfig);
+  const badgeX = useSpring(useTransform(cursorX, [-0.5, 0.5], [-20, 20]), springConfig);
+  const badgeY = useSpring(useTransform(cursorY, [-0.5, 0.5], [-14, 14]), springConfig);
 
-  const updateTilt = (clientX: number, clientY: number) => {
-    if (!cardRef.current) return;
-    const rect = cardRef.current.getBoundingClientRect();
-    const xPct = (clientX - rect.left) / rect.width - 0.5;
-    const yPct = (clientY - rect.top) / rect.height - 0.5;
-    mouseX.set(Math.max(-0.5, Math.min(0.5, xPct)));
-    mouseY.set(Math.max(-0.5, Math.min(0.5, yPct)));
+  const glareX = useTransform(cursorX, [-0.5, 0.5], ["10%", "90%"]);
+  const glareY = useTransform(cursorY, [-0.5, 0.5], ["10%", "90%"]);
+
+  const handleTouchMove = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (!wrapperRef.current || !e.touches[0]) return;
+    const rect = wrapperRef.current.getBoundingClientRect();
+    const nx = (e.touches[0].clientX - rect.left) / rect.width - 0.5;
+    const ny = (e.touches[0].clientY - rect.top) / rect.height - 0.5;
+    cursorX.set(Math.max(-0.5, Math.min(0.5, nx)));
+    cursorY.set(Math.max(-0.5, Math.min(0.5, ny)));
   };
 
-  const resetTilt = () => {
-    mouseX.set(0);
-    mouseY.set(0);
+  const resetTouch = () => {
+    cursorX.set(0);
+    cursorY.set(0);
   };
 
   const handleFlip = () => {
@@ -78,10 +109,13 @@ export default function Avatar3DPortal({ overdrive = false }: { overdrive?: bool
   return (
     <div
       ref={wrapperRef}
+      onTouchMove={handleTouchMove}
+      onTouchEnd={resetTouch}
       className="relative flex w-full justify-center px-2 sm:px-0 [perspective:1300px]"
     >
-      {/* Animated Outer Ambient Rim Glow */}
+      {/* Animated Outer Ambient Rim Glow trailing cursor */}
       <motion.div
+        style={{ x: glowX, y: glowY }}
         animate={{
           scale: [1, 1.08, 1],
           opacity: [0.65, 0.95, 0.65],
@@ -111,35 +145,29 @@ export default function Avatar3DPortal({ overdrive = false }: { overdrive?: bool
         <motion.div
           animate={{
             y: [0, -9, 0],
-            rotateZ: [-0.6, 0.6, -0.6],
+            rotateZ: [-0.5, 0.5, -0.5],
           }}
           transition={{ duration: 5.5, repeat: Infinity, ease: "easeInOut" }}
           className="w-full flex justify-center"
         >
-          {/* Interactive 3D Tilting Avatar Portal Card */}
+          {/* Magnetic Cursor-Following 3D Avatar Portal Card */}
           <motion.div
-            ref={cardRef}
-            onMouseMove={(e) => updateTilt(e.clientX, e.clientY)}
-            onMouseLeave={resetTilt}
-            onTouchMove={(e) => {
-              if (e.touches[0]) {
-                updateTilt(e.touches[0].clientX, e.touches[0].clientY);
-              }
-            }}
-            onTouchEnd={resetTilt}
             style={{
+              x: moveX,
+              y: moveY,
               rotateX,
               rotateY,
+              rotateZ,
               transformStyle: "preserve-3d",
             }}
-            className="group relative w-full max-w-[272px] sm:max-w-[335px] md:max-w-[360px] rounded-[24px] sm:rounded-[28px] p-[1.5px] shadow-[0_25px_90px_rgba(168,85,247,0.32)]"
+            className="group relative w-full max-w-[272px] sm:max-w-[335px] md:max-w-[360px] rounded-[24px] sm:rounded-[28px] p-[1.5px] shadow-[0_25px_90px_rgba(168,85,247,0.34)]"
           >
             {/* Rotating Conic Neon Border */}
             <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-[24px] sm:rounded-[28px]">
               <motion.div
                 animate={{ rotate: 360 }}
                 transition={{ duration: 8, repeat: Infinity, ease: "linear" }}
-                className="absolute -inset-[50%] bg-[conic-gradient(from_0deg,#ff2a5f_0deg,#a855f7_90deg,#22d3ee_180deg,#bef264_270deg,#ff2a5f_360deg)] opacity-75"
+                className="absolute -inset-[50%] bg-[conic-gradient(from_0deg,#ff2a5f_0deg,#a855f7_90deg,#22d3ee_180deg,#bef264_270deg,#ff2a5f_360deg)] opacity-80"
               />
             </div>
 
@@ -166,7 +194,11 @@ export default function Avatar3DPortal({ overdrive = false }: { overdrive?: bool
                 className="relative aspect-[4/4.05] w-full overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-b from-[#171226] via-[#0d0d18] to-[#06060b]"
                 style={{ transform: "translateZ(42px)", transformStyle: "preserve-3d" }}
               >
-                <div className="cyber-grid absolute inset-0 opacity-60" />
+                {/* Layer 1: Counter-Parallax Cyber Grid */}
+                <motion.div
+                  style={{ x: gridX, y: gridY }}
+                  className="cyber-grid pointer-events-none absolute -inset-4 opacity-60"
+                />
                 <div
                   className={`absolute inset-0 transition-opacity duration-500 ${
                     mode === "hero" ? "opacity-100" : "opacity-0"
@@ -177,50 +209,57 @@ export default function Avatar3DPortal({ overdrive = false }: { overdrive?: bool
                   }}
                 />
 
+                {/* Layer 2: Foreground Parallax Portrait */}
                 <motion.div
-                  initial={false}
-                  animate={{
-                    opacity: mode === "hero" ? 1 : 0,
-                    scale: mode === "hero" ? 1 : 0.94,
-                  }}
-                  transition={{ duration: 0.35 }}
+                  style={{ x: portraitX, y: portraitY, scale: 1.07 }}
                   className="absolute inset-0"
                 >
-                  <Image
-                    src={PROFILE.avatars.hero}
-                    alt="Indrajit Naskar Stylized 3D Avatar"
-                    fill
-                    priority
-                    sizes="(max-width: 640px) 272px, 360px"
-                    className="object-cover object-top drop-shadow-[0_12px_30px_rgba(255,42,95,0.45)]"
-                  />
+                  <motion.div
+                    initial={false}
+                    animate={{
+                      opacity: mode === "hero" ? 1 : 0,
+                      scale: mode === "hero" ? 1 : 0.94,
+                    }}
+                    transition={{ duration: 0.35 }}
+                    className="absolute inset-0"
+                  >
+                    <Image
+                      src={PROFILE.avatars.hero}
+                      alt="Indrajit Naskar Stylized 3D Avatar"
+                      fill
+                      priority
+                      sizes="(max-width: 640px) 272px, 360px"
+                      className="object-cover object-top drop-shadow-[0_12px_30px_rgba(255,42,95,0.45)]"
+                    />
+                  </motion.div>
+
+                  <motion.div
+                    initial={false}
+                    animate={{
+                      opacity: mode === "boss" ? 1 : 0,
+                      scale: mode === "boss" ? 1 : 1.06,
+                    }}
+                    transition={{ duration: 0.35 }}
+                    className="absolute inset-0"
+                  >
+                    <Image
+                      src={PROFILE.avatars.boss}
+                      alt="Indrajit Naskar Studio Portrait"
+                      fill
+                      sizes="(max-width: 640px) 272px, 360px"
+                      className="object-cover object-top"
+                    />
+                  </motion.div>
                 </motion.div>
 
+                {/* Cursor-reactive glare spotlight */}
                 <motion.div
-                  initial={false}
-                  animate={{
-                    opacity: mode === "boss" ? 1 : 0,
-                    scale: mode === "boss" ? 1 : 1.06,
-                  }}
-                  transition={{ duration: 0.35 }}
-                  className="absolute inset-0"
-                >
-                  <Image
-                    src={PROFILE.avatars.boss}
-                    alt="Indrajit Naskar Studio Portrait"
-                    fill
-                    sizes="(max-width: 640px) 272px, 360px"
-                    className="object-cover object-top"
-                  />
-                </motion.div>
-
-                <motion.div
-                  className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+                  className="pointer-events-none absolute inset-0 opacity-75 transition-opacity duration-300"
                   style={{
                     background: useTransform(
                       [glareX, glareY],
                       ([x, y]) =>
-                        `radial-gradient(circle at ${x} ${y}, rgba(255,255,255,0.2) 0%, transparent 55%)`
+                        `radial-gradient(circle at ${x} ${y}, rgba(255,255,255,0.22) 0%, transparent 55%)`
                     ),
                   }}
                 />
@@ -295,16 +334,20 @@ export default function Avatar3DPortal({ overdrive = false }: { overdrive?: bool
               </div>
             </div>
 
-            {/* Bobbing Floating Corner Sticker */}
+            {/* Bobbing + Cursor-Parallax Floating Corner Sticker */}
             <motion.div
-              animate={{ y: [-3, 3, -3] }}
-              transition={{ duration: 2.8, repeat: Infinity, ease: "easeInOut" }}
-              className="pointer-events-none absolute right-2 -top-2.5 sm:-right-4 sm:-top-4 flex items-center gap-1 rounded-full border border-[#bef264]/60 bg-[#0d0d17] px-2.5 sm:px-3 py-1 sm:py-1.5 font-mono text-[9px] sm:text-[11px] font-bold text-[#bef264] shadow-lg"
-              style={{ transform: "translateZ(64px) rotate(5deg)" }}
+              style={{ x: badgeX, y: badgeY, transform: "translateZ(68px) rotate(5deg)" }}
+              className="pointer-events-none absolute right-2 -top-2.5 sm:-right-4 sm:-top-4"
             >
-              <Sparkles className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
-              <span className="sm:hidden">TAP FLIP</span>
-              <span className="hidden sm:inline">MOVE CURSOR</span>
+              <motion.div
+                animate={{ y: [-3, 3, -3] }}
+                transition={{ duration: 2.8, repeat: Infinity, ease: "easeInOut" }}
+                className="flex items-center gap-1 rounded-full border border-[#bef264]/60 bg-[#0d0d17] px-2.5 sm:px-3 py-1 sm:py-1.5 font-mono text-[9px] sm:text-[11px] font-bold text-[#bef264] shadow-lg"
+              >
+                <Sparkles className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
+                <span className="sm:hidden">TAP FLIP</span>
+                <span className="hidden sm:inline">CURSOR TRACKING</span>
+              </motion.div>
             </motion.div>
           </motion.div>
         </motion.div>

@@ -1,11 +1,17 @@
 "use client";
 
-import { useRef, useMemo } from "react";
+import { useEffect, useRef, useMemo } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Float, Sparkles, MeshDistortMaterial } from "@react-three/drei";
 import * as THREE from "three";
 
-function SpatialCore({ overdrive }: { overdrive: boolean }) {
+function SpatialCore({
+  overdrive,
+  pointerRef,
+}: {
+  overdrive: boolean;
+  pointerRef: React.MutableRefObject<{ x: number; y: number }>;
+}) {
   const groupRef = useRef<THREE.Group>(null);
   const ring1Ref = useRef<THREE.Mesh>(null);
   const ring2Ref = useRef<THREE.Mesh>(null);
@@ -25,15 +31,25 @@ function SpatialCore({ overdrive }: { overdrive: boolean }) {
     const t = state.clock.elapsedTime;
 
     if (groupRef.current) {
+      groupRef.current.position.x = THREE.MathUtils.lerp(
+        groupRef.current.position.x,
+        pointerRef.current.x * (isCompact ? 0.25 : 0.75),
+        0.06
+      );
+      groupRef.current.position.y = THREE.MathUtils.lerp(
+        groupRef.current.position.y,
+        pointerRef.current.y * (isCompact ? 0.2 : 0.45),
+        0.06
+      );
       groupRef.current.rotation.y = THREE.MathUtils.lerp(
         groupRef.current.rotation.y,
-        state.pointer.x * 0.55 + Math.sin(t * 0.35) * 0.08,
-        0.05
+        pointerRef.current.x * 0.65 + Math.sin(t * 0.35) * 0.08,
+        0.06
       );
       groupRef.current.rotation.x = THREE.MathUtils.lerp(
         groupRef.current.rotation.x,
-        -state.pointer.y * 0.32 + Math.cos(t * 0.3) * 0.05,
-        0.05
+        -pointerRef.current.y * 0.38 + Math.cos(t * 0.3) * 0.05,
+        0.06
       );
     }
     if (ring1Ref.current) {
@@ -218,6 +234,18 @@ function ParticleField({ overdrive }: { overdrive: boolean }) {
 }
 
 export default function HeroSpatialScene({ overdrive = false }: { overdrive?: boolean }) {
+  const pointerRef = useRef({ x: 0, y: 0 });
+
+  useEffect(() => {
+    const onPointerMove = (e: PointerEvent) => {
+      if (e.pointerType === "touch") return;
+      pointerRef.current.x = (e.clientX / window.innerWidth) * 2 - 1;
+      pointerRef.current.y = -((e.clientY / window.innerHeight) * 2 - 1);
+    };
+    window.addEventListener("pointermove", onPointerMove, { passive: true });
+    return () => window.removeEventListener("pointermove", onPointerMove);
+  }, []);
+
   return (
     <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
       <Canvas
@@ -229,7 +257,7 @@ export default function HeroSpatialScene({ overdrive = false }: { overdrive?: bo
         <pointLight position={[5, 4, 4]} intensity={2.2} color="#ff2a5f" />
         <pointLight position={[-5, -3, 3]} intensity={1.8} color="#22d3ee" />
         <pointLight position={[0, 5, -2]} intensity={1.5} color="#a855f7" />
-        <SpatialCore overdrive={overdrive} />
+        <SpatialCore overdrive={overdrive} pointerRef={pointerRef} />
         <ParticleField overdrive={overdrive} />
         <Sparkles
           count={65}
