@@ -9,44 +9,59 @@ function SpatialCore({ overdrive }: { overdrive: boolean }) {
   const groupRef = useRef<THREE.Group>(null);
   const ring1Ref = useRef<THREE.Mesh>(null);
   const ring2Ref = useRef<THREE.Mesh>(null);
+  const ring3Ref = useRef<THREE.Mesh>(null);
+  const satOrbitRef = useRef<THREE.Group>(null);
   const knotRef = useRef<THREE.Mesh>(null);
+
   const { viewport } = useThree();
   const isCompact = viewport.width < 7;
-  const corePos: [number, number, number] = isCompact ? [0, 0.85, -2.5] : [2.2, 0.2, -1.5];
+  const corePos: [number, number, number] = isCompact
+    ? [0, 0.85, -2.5]
+    : [1.55, 0.15, -1.4];
   const coreScale = isCompact ? 0.62 : 1;
 
   useFrame((state, delta) => {
-    const speed = overdrive ? 1.8 : 0.7;
+    const speed = overdrive ? 1.9 : 0.85;
+    const t = state.clock.elapsedTime;
+
     if (groupRef.current) {
       groupRef.current.rotation.y = THREE.MathUtils.lerp(
         groupRef.current.rotation.y,
-        state.pointer.x * 0.45,
+        state.pointer.x * 0.55 + Math.sin(t * 0.35) * 0.08,
         0.05
       );
       groupRef.current.rotation.x = THREE.MathUtils.lerp(
         groupRef.current.rotation.x,
-        -state.pointer.y * 0.25,
+        -state.pointer.y * 0.32 + Math.cos(t * 0.3) * 0.05,
         0.05
       );
     }
     if (ring1Ref.current) {
-      ring1Ref.current.rotation.z += delta * 0.28 * speed;
-      ring1Ref.current.rotation.x += delta * 0.12 * speed;
+      ring1Ref.current.rotation.z += delta * 0.32 * speed;
+      ring1Ref.current.rotation.x += delta * 0.15 * speed;
     }
     if (ring2Ref.current) {
-      ring2Ref.current.rotation.y -= delta * 0.32 * speed;
-      ring2Ref.current.rotation.z -= delta * 0.14 * speed;
+      ring2Ref.current.rotation.y -= delta * 0.36 * speed;
+      ring2Ref.current.rotation.z -= delta * 0.18 * speed;
+    }
+    if (ring3Ref.current) {
+      ring3Ref.current.rotation.x -= delta * 0.28 * speed;
+      ring3Ref.current.rotation.y += delta * 0.22 * speed;
+    }
+    if (satOrbitRef.current) {
+      satOrbitRef.current.rotation.z += delta * 0.55 * speed;
+      satOrbitRef.current.rotation.y += delta * 0.3 * speed;
     }
     if (knotRef.current) {
-      knotRef.current.rotation.x += delta * 0.2 * speed;
-      knotRef.current.rotation.y += delta * 0.35 * speed;
+      knotRef.current.rotation.x += delta * 0.24 * speed;
+      knotRef.current.rotation.y += delta * 0.42 * speed;
     }
   });
 
   return (
     <group ref={groupRef}>
       {/* Central Distorted Cyber Core */}
-      <Float speed={2.2} rotationIntensity={0.6} floatIntensity={0.9}>
+      <Float speed={2.4} rotationIntensity={0.7} floatIntensity={1.0}>
         <mesh
           ref={knotRef}
           position={corePos}
@@ -56,11 +71,11 @@ function SpatialCore({ overdrive }: { overdrive: boolean }) {
           <MeshDistortMaterial
             color={overdrive ? "#bef264" : "#a855f7"}
             emissive={overdrive ? "#65a30d" : "#4c1d95"}
-            emissiveIntensity={overdrive ? 0.9 : 0.55}
+            emissiveIntensity={overdrive ? 1.0 : 0.6}
             roughness={0.18}
             metalness={0.85}
-            distort={0.32}
-            speed={2.4}
+            distort={0.36}
+            speed={2.8}
             wireframe
           />
         </mesh>
@@ -68,11 +83,11 @@ function SpatialCore({ overdrive }: { overdrive: boolean }) {
 
       {/* Outer Orbital Neon Ring 1 */}
       <mesh ref={ring1Ref} position={corePos} scale={coreScale} rotation={[Math.PI / 3, 0.2, 0]}>
-        <torusGeometry args={[2.35, 0.02, 16, 100]} />
+        <torusGeometry args={[2.35, 0.022, 16, 100]} />
         <meshStandardMaterial
           color="#ff2a5f"
           emissive="#ff2a5f"
-          emissiveIntensity={isCompact ? 0.9 : 1.6}
+          emissiveIntensity={isCompact ? 0.95 : 1.7}
           transparent
           opacity={isCompact ? 0.5 : 0.9}
         />
@@ -80,40 +95,79 @@ function SpatialCore({ overdrive }: { overdrive: boolean }) {
 
       {/* Outer Orbital Neon Ring 2 */}
       <mesh ref={ring2Ref} position={corePos} scale={coreScale} rotation={[-Math.PI / 4, 0.5, 0]}>
-        <torusGeometry args={[2.85, 0.015, 16, 100]} />
+        <torusGeometry args={[2.85, 0.016, 16, 100]} />
         <meshStandardMaterial
           color={overdrive ? "#bef264" : "#22d3ee"}
           emissive={overdrive ? "#bef264" : "#22d3ee"}
-          emissiveIntensity={isCompact ? 0.8 : 1.4}
+          emissiveIntensity={isCompact ? 0.85 : 1.5}
           transparent
           opacity={isCompact ? 0.45 : 0.85}
         />
       </mesh>
 
+      {/* 3rd Lime Gyro Ring */}
+      <mesh ref={ring3Ref} position={corePos} scale={coreScale} rotation={[0.5, -0.7, 0]}>
+        <torusGeometry args={[1.9, 0.014, 16, 90]} />
+        <meshStandardMaterial
+          color="#bef264"
+          emissive="#bef264"
+          emissiveIntensity={1.4}
+          transparent
+          opacity={isCompact ? 0.35 : 0.65}
+        />
+      </mesh>
+
+      {/* Orbiting Glowing Energy Satellites */}
+      <group ref={satOrbitRef} position={corePos} scale={coreScale}>
+        <mesh position={[2.35, 0, 0]}>
+          <sphereGeometry args={[0.075, 16, 16]} />
+          <meshStandardMaterial color="#bef264" emissive="#bef264" emissiveIntensity={2.5} />
+        </mesh>
+        <mesh position={[-2.0, 1.4, 0.6]}>
+          <sphereGeometry args={[0.065, 16, 16]} />
+          <meshStandardMaterial color="#22d3ee" emissive="#22d3ee" emissiveIntensity={2.5} />
+        </mesh>
+        <mesh position={[0, -2.35, 0.4]}>
+          <sphereGeometry args={[0.07, 16, 16]} />
+          <meshStandardMaterial color="#ff2a5f" emissive="#ff2a5f" emissiveIntensity={2.5} />
+        </mesh>
+      </group>
+
       {/* Floating Satellite Polyhedra */}
-      <Float speed={1.8} rotationIntensity={1.2} floatIntensity={1.4}>
+      <Float speed={2.0} rotationIntensity={1.3} floatIntensity={1.5}>
         <mesh position={[-3.4, 1.5, -2.5]}>
           <octahedronGeometry args={[0.42, 0]} />
           <meshStandardMaterial
             color="#bef264"
             emissive="#bef264"
-            emissiveIntensity={0.8}
+            emissiveIntensity={0.85}
             wireframe
           />
         </mesh>
       </Float>
 
-      <Float speed={2.5} rotationIntensity={1.4} floatIntensity={1.1}>
+      <Float speed={2.6} rotationIntensity={1.5} floatIntensity={1.2}>
         <mesh position={[-2.6, -1.6, -1.8]}>
           <tetrahedronGeometry args={[0.38, 0]} />
           <meshStandardMaterial
             color="#22d3ee"
             emissive="#22d3ee"
-            emissiveIntensity={0.9}
+            emissiveIntensity={0.95}
             wireframe
           />
         </mesh>
       </Float>
+
+      {/* Subtle Synthwave Cyber Horizon Grid */}
+      <mesh position={[0, -3.4, -4]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[28, 22, 24, 24]} />
+        <meshBasicMaterial
+          color={overdrive ? "#bef264" : "#6d28d9"}
+          wireframe
+          transparent
+          opacity={0.14}
+        />
+      </mesh>
     </group>
   );
 }
@@ -122,10 +176,9 @@ function ParticleField({ overdrive }: { overdrive: boolean }) {
   const pointsRef = useRef<THREE.Points>(null);
 
   const positions = useMemo(() => {
-    const count = 420;
+    const count = 460;
     const arr = new Float32Array(count * 3);
     for (let i = 0; i < count; i++) {
-      // Deterministic pseudo-random spread for SSR/hydration safety
       const seed1 = Math.sin(i * 12.9898) * 43758.5453;
       const seed2 = Math.sin(i * 78.233) * 43758.5453;
       const seed3 = Math.sin(i * 39.425) * 43758.5453;
@@ -141,7 +194,7 @@ function ParticleField({ overdrive }: { overdrive: boolean }) {
 
   useFrame((_, delta) => {
     if (pointsRef.current) {
-      pointsRef.current.rotation.y += delta * (overdrive ? 0.08 : 0.025);
+      pointsRef.current.rotation.y += delta * (overdrive ? 0.09 : 0.03);
     }
   });
 
@@ -154,10 +207,10 @@ function ParticleField({ overdrive }: { overdrive: boolean }) {
         />
       </bufferGeometry>
       <pointsMaterial
-        size={overdrive ? 0.055 : 0.038}
+        size={overdrive ? 0.055 : 0.04}
         color={overdrive ? "#bef264" : "#a855f7"}
         transparent
-        opacity={0.75}
+        opacity={0.78}
         sizeAttenuation
       />
     </points>
@@ -179,10 +232,10 @@ export default function HeroSpatialScene({ overdrive = false }: { overdrive?: bo
         <SpatialCore overdrive={overdrive} />
         <ParticleField overdrive={overdrive} />
         <Sparkles
-          count={55}
-          scale={10}
-          size={2.2}
-          speed={overdrive ? 1.4 : 0.4}
+          count={65}
+          scale={11}
+          size={2.3}
+          speed={overdrive ? 1.5 : 0.45}
           color={overdrive ? "#bef264" : "#22d3ee"}
         />
       </Canvas>
