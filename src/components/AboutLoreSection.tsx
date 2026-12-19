@@ -71,8 +71,8 @@ function ScrollAnimatedLoreAvatar({
     tapSmile !== null
       ? tapSmile
       : cursorDownward !== null
-      ? cursorDownward
-      : autoSmile;
+        ? cursorDownward
+        : autoSmile;
 
   const { scrollYProgress } = useScroll({
     target: stageRef,
@@ -208,11 +208,10 @@ function ScrollAnimatedLoreAvatar({
               style={{ y: badgeParallax }}
               animate={{ x: [0, -3, 0] }}
               transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
-              className={`absolute right-4 top-4 rounded-full border px-3 py-1 font-mono text-[10px] sm:text-[11px] font-bold backdrop-blur transition-colors duration-300 ${
-                isSmiling
+              className={`absolute right-4 top-4 rounded-full border px-3 py-1 font-mono text-[10px] sm:text-[11px] font-bold backdrop-blur transition-colors duration-300 ${isSmiling
                   ? "border-[#bef264]/60 bg-[#bef264]/20 text-[#bef264]"
                   : "border-white/15 bg-black/75 text-slate-200"
-              }`}
+                }`}
             >
               {isSmiling ? "MOOD // SMILING" : "B.TECH CSE '24"}
             </motion.div>
@@ -413,9 +412,8 @@ export default function AboutLoreSection() {
                           <span style={{ color: entry.color }}>{entry.date}</span>
                         </div>
                         <p
-                          className={`mt-1 text-sm font-medium transition-colors ${
-                            isActive ? "text-white" : "text-slate-300"
-                          }`}
+                          className={`mt-1 text-sm font-medium transition-colors ${isActive ? "text-white" : "text-slate-300"
+                            }`}
                         >
                           {entry.message}
                         </p>
