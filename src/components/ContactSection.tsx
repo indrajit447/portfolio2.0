@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import dynamic from "next/dynamic";
 import {
   Send,
-  MapPin,
   Phone,
   Mail,
   CheckCircle2,
@@ -17,6 +17,11 @@ import {
 } from "@/components/BrandIcons";
 import { PROFILE } from "@/data/portfolio";
 import { ScrollLayer } from "@/components/MotionLayer";
+
+const EarthGlobe3D = dynamic(
+  () => import("@/components/three/EarthGlobe3D"),
+  { ssr: false }
+);
 
 export default function ContactSection() {
   const [form, setForm] = useState({ name: "", email: "", message: "" });
@@ -79,22 +84,9 @@ export default function ContactSection() {
         </ScrollLayer>
 
         <div className="grid gap-8 lg:grid-cols-12">
-          {/* Left: Direct Channels */}
+          {/* Left: 3D Rotating Earth Address Globe + Direct Channels */}
           <ScrollLayer layer={1} direction="left" className="min-w-0 lg:col-span-5 space-y-4">
-            <div className="rounded-2xl border border-white/10 bg-[#0c0c16] p-5 flex items-center justify-between">
-              <div className="flex items-center gap-3.5">
-                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#a855f7]/15 text-[#a855f7]">
-                  <MapPin className="h-5 w-5" />
-                </div>
-                <div>
-                  <div className="font-mono text-[10px] uppercase text-slate-400">BASE</div>
-                  <div className="font-semibold text-white">{PROFILE.location}</div>
-                </div>
-              </div>
-              <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 font-mono text-[10px] text-emerald-300">
-                REMOTE READY
-              </span>
-            </div>
+            <EarthGlobe3D />
 
             <button
               type="button"
