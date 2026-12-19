@@ -51,8 +51,29 @@ const LORE_TAGS = [
   "SEO",
 ];
 
-function ScrollAnimatedLoreAvatar() {
+function ScrollAnimatedLoreAvatar({
+  cursorDownward,
+}: {
+  cursorDownward: boolean | null;
+}) {
   const stageRef = useRef<HTMLDivElement>(null);
+  const [autoSmile, setAutoSmile] = useState(false);
+  const [tapSmile, setTapSmile] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setAutoSmile((prev) => !prev);
+    }, 3000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const isSmiling =
+    tapSmile !== null
+      ? tapSmile
+      : cursorDownward !== null
+      ? cursorDownward
+      : autoSmile;
+
   const { scrollYProgress } = useScroll({
     target: stageRef,
     offset: ["start end", "end start"],
@@ -78,9 +99,9 @@ function ScrollAnimatedLoreAvatar() {
   const cardRotateX = useTransform(smooth, [0, 0.5, 1], [10, 0, -8]);
   const cardRotateY = useTransform(smooth, [0, 0.5, 1], [-10, 0, 8]);
   const cardScale = useTransform(smooth, [0, 0.5, 1], [0.93, 1.02, 0.96]);
-  const imageY = useTransform(smooth, [0, 1], [-14, 14]);
-  const imageScale = useTransform(smooth, [0, 0.5, 1], [1.12, 1.02, 1.1]);
-  const badgeParallax = useTransform(smooth, [0, 1], [10, -10]);
+  const imageY = useTransform(smooth, [0, 1], [-10, 10]);
+  const imageScale = useTransform(smooth, [0, 0.5, 1], [1.08, 1.01, 1.06]);
+  const badgeParallax = useTransform(smooth, [0, 1], [8, -8]);
 
   const handleMove = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!stageRef.current) return;
@@ -99,7 +120,8 @@ function ScrollAnimatedLoreAvatar() {
       ref={stageRef}
       onMouseMove={handleMove}
       onMouseLeave={resetMove}
-      className="[perspective:1150px]"
+      onClick={() => setTapSmile((prev) => (prev === null ? !isSmiling : !prev))}
+      className="cursor-pointer [perspective:1150px]"
     >
       <motion.div
         style={{
@@ -126,9 +148,12 @@ function ScrollAnimatedLoreAvatar() {
             />
           </div>
 
-          <div className="relative h-80 sm:h-96 w-full overflow-hidden rounded-[22px] bg-[#0c0c16]">
+          <div className="relative h-[380px] sm:h-[435px] w-full overflow-hidden rounded-[22px] bg-[#0c0c16]">
+            {/* Normal Studio Portrait */}
             <motion.div
               style={{ y: imageY, scale: imageScale }}
+              animate={{ opacity: isSmiling ? 0 : 1 }}
+              transition={{ duration: 0.45, ease: "easeInOut" }}
               className="absolute inset-0"
             >
               <Image
@@ -136,11 +161,28 @@ function ScrollAnimatedLoreAvatar() {
                 alt="Indrajit Naskar Studio Portrait"
                 fill
                 sizes="(max-width: 1024px) 100vw, 42vw"
-                className="object-cover object-top transition duration-700 group-hover:scale-105"
+                className="object-cover object-[50%_18%]"
               />
             </motion.div>
 
-            <div className="absolute inset-0 bg-gradient-to-t from-[#0c0c16] via-[#0c0c16]/35 to-transparent" />
+            {/* Smiling Studio Portrait (auto-cycles & activates when cursor moves downward) */}
+            <motion.div
+              style={{ y: imageY, scale: imageScale }}
+              animate={{ opacity: isSmiling ? 1 : 0 }}
+              transition={{ duration: 0.45, ease: "easeInOut" }}
+              className="absolute inset-0"
+            >
+              <Image
+                src={PROFILE.avatars.bossSmile}
+                alt="Indrajit Naskar Smiling Studio Portrait"
+                fill
+                priority
+                sizes="(max-width: 1024px) 100vw, 42vw"
+                className="object-cover object-[50%_18%]"
+              />
+            </motion.div>
+
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-36 bg-gradient-to-t from-[#0c0c16] via-[#0c0c16]/85 to-transparent" />
 
             {/* Subtle Continuous Ambient Shimmer Sweep */}
             <motion.div
@@ -158,7 +200,7 @@ function ScrollAnimatedLoreAvatar() {
               style={{ y: badgeParallax }}
               animate={{ x: [0, 3, 0] }}
               transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
-              className="absolute left-4 top-4 rounded-full border border-[#bef264]/45 bg-black/75 px-3 py-1 font-mono text-[11px] font-bold text-[#bef264] backdrop-blur"
+              className="absolute left-4 top-4 rounded-full border border-[#bef264]/45 bg-black/75 px-3 py-1 font-mono text-[10px] sm:text-[11px] font-bold text-[#bef264] backdrop-blur"
             >
               KOLKATA → GLOBAL
             </motion.div>
@@ -166,17 +208,21 @@ function ScrollAnimatedLoreAvatar() {
               style={{ y: badgeParallax }}
               animate={{ x: [0, -3, 0] }}
               transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
-              className="absolute right-4 top-4 rounded-full border border-white/15 bg-black/75 px-3 py-1 font-mono text-[11px] text-slate-200 backdrop-blur"
+              className={`absolute right-4 top-4 rounded-full border px-3 py-1 font-mono text-[10px] sm:text-[11px] font-bold backdrop-blur transition-colors duration-300 ${
+                isSmiling
+                  ? "border-[#bef264]/60 bg-[#bef264]/20 text-[#bef264]"
+                  : "border-white/15 bg-black/75 text-slate-200"
+              }`}
             >
-              B.TECH CSE &apos;24
+              {isSmiling ? "MOOD // SMILING" : "B.TECH CSE '24"}
             </motion.div>
 
-            <div className="absolute inset-x-5 bottom-5">
-              <div className="flex items-center gap-2 font-mono text-xs text-[#22d3ee]">
+            <div className="absolute inset-x-5 bottom-4">
+              <div className="flex items-center gap-2 font-mono text-[11px] text-[#22d3ee]">
                 <span className="h-1.5 w-1.5 animate-ping rounded-full bg-[#bef264]" />
                 <span>@indrajit447 · ZYCON INFOTECH PVT LTD.</span>
               </div>
-              <div className="mt-1 font-[family-name:var(--font-syne)] text-2xl font-bold text-white">
+              <div className="mt-1 font-[family-name:var(--font-syne)] text-lg sm:text-xl font-bold leading-snug text-white">
                 Turning Complex Ideas Into Snappy Products.
               </div>
             </div>
@@ -188,6 +234,9 @@ function ScrollAnimatedLoreAvatar() {
 }
 
 export default function AboutLoreSection() {
+  const sectionRef = useRef<HTMLElement>(null);
+  const lastClientYRef = useRef<number | null>(null);
+  const [cursorDownward, setCursorDownward] = useState<boolean | null>(null);
   const [activeCommit, setActiveCommit] = useState(0);
   const [hoveredCommit, setHoveredCommit] = useState<number | null>(null);
 
@@ -199,10 +248,41 @@ export default function AboutLoreSection() {
     return () => clearInterval(timer);
   }, [hoveredCommit]);
 
+  const handleSectionPointerMove = (e: React.PointerEvent<HTMLElement>) => {
+    if (e.pointerType === "touch") return;
+    if (lastClientYRef.current !== null) {
+      const dy = e.clientY - lastClientYRef.current;
+      if (dy > 1.5) {
+        setCursorDownward(true);
+      } else if (dy < -2) {
+        setCursorDownward(false);
+      }
+    }
+    if (sectionRef.current) {
+      const rect = sectionRef.current.getBoundingClientRect();
+      const relY = (e.clientY - rect.top) / rect.height;
+      if (relY > 0.45) {
+        setCursorDownward(true);
+      }
+    }
+    lastClientYRef.current = e.clientY;
+  };
+
+  const handleSectionPointerLeave = () => {
+    lastClientYRef.current = null;
+    setCursorDownward(null);
+  };
+
   const currentCommit = hoveredCommit !== null ? hoveredCommit : activeCommit;
 
   return (
-    <section id="lore" className="relative overflow-x-clip py-16 sm:py-24 px-4 sm:px-6">
+    <section
+      id="lore"
+      ref={sectionRef}
+      onPointerMove={handleSectionPointerMove}
+      onPointerLeave={handleSectionPointerLeave}
+      className="relative overflow-x-clip py-16 sm:py-24 px-4 sm:px-6"
+    >
       {/* Subtle Ambient Floating Orb */}
       <motion.div
         animate={{
@@ -240,7 +320,7 @@ export default function AboutLoreSection() {
             direction="left"
             className="min-w-0 lg:col-span-5"
           >
-            <ScrollAnimatedLoreAvatar />
+            <ScrollAnimatedLoreAvatar cursorDownward={cursorDownward} />
           </ScrollLayer>
 
           {/* Animated Live Git Log Career Feed */}

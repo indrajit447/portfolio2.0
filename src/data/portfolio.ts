@@ -49,6 +49,7 @@ export const PROFILE = {
   avatars: {
     hero: "/images/avatar-hero.png",
     boss: "/images/avatar-boss.jpg",
+    bossSmile: "/images/avatar-boss-smile.jpg",
   },
   socials: [
     {
