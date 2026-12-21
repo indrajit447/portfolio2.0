@@ -1,9 +1,9 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
-import { motion } from "framer-motion";
-import { CheckCircle2, Code2, Pause, Play, Sparkles } from "lucide-react";
+import { motion, useScroll } from "framer-motion";
+import { CheckCircle2, Code2, Sparkles } from "lucide-react";
 import { SKILLS, SkillNode } from "@/data/portfolio";
 import { ScrollLayer } from "@/components/MotionLayer";
 
@@ -30,18 +30,42 @@ const DOMAIN_SUMMARY = [
 export default function StackUniverseSection() {
   const sectionRef = useRef<HTMLElement>(null);
   const pointerRef = useRef({ x: 0, y: 0 });
+  const scrollProgressRef = useRef(0);
+  const focusRequestRef = useRef<{ skillName: string; nonce: number } | null>(
+    null
+  );
 
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [activeDomain, setActiveDomain] =
     useState<(typeof DOMAINS)[number]["key"]>("ALL");
-  const [autoSequence, setAutoSequence] = useState(true);
   const [phaseLabel, setPhaseLabel] = useState("PHASE 01 // BRAIN SEALED");
-  const [exploded, setExploded] = useState(true);
+  const [forceBrainOpen, setForceBrainOpen] = useState(false);
   const [showLabels, setShowLabels] = useState(true);
   const [turntable, setTurntable] = useState(true);
   const [tilt, setTilt] = useState({ pitch: 0.2, roll: -1.1 });
 
+  const { scrollYProgress } = useScroll({
+    target: sectionRef,
+    offset: ["start end", "end start"],
+  });
+
+  useEffect(() => {
+    return scrollYProgress.on("change", (latest) => {
+      scrollProgressRef.current = latest;
+    });
+  }, [scrollYProgress]);
+
   const selectedSkill: SkillNode = SKILLS[selectedIndex] ?? SKILLS[0];
+
+  const triggerFocusSkill = useCallback((idx: number) => {
+    const skill = SKILLS[idx];
+    if (!skill) return;
+    setSelectedIndex(idx);
+    focusRequestRef.current = {
+      skillName: skill.name,
+      nonce: Date.now() + Math.random(),
+    };
+  }, []);
 
   const handleSequenceUpdate = useCallback(
     (phase: string, nodeIdx: number | null) => {
@@ -78,10 +102,9 @@ export default function StackUniverseSection() {
 
   const handleSelectDomain = (key: (typeof DOMAINS)[number]["key"]) => {
     setActiveDomain(key);
-    setAutoSequence(false);
     if (key !== "ALL") {
       const idx = SKILLS.findIndex((s) => s.category === key);
-      if (idx !== -1) setSelectedIndex(idx);
+      if (idx !== -1) triggerFocusSkill(idx);
     }
   };
 
@@ -254,10 +277,7 @@ export default function StackUniverseSection() {
                         <button
                           key={s.name}
                           type="button"
-                          onClick={() => {
-                            setAutoSequence(false);
-                            setSelectedIndex(idx);
-                          }}
+                          onClick={() => triggerFocusSkill(idx)}
                           className="flex w-full cursor-pointer items-center gap-2.5 text-left group"
                         >
                           <span
@@ -304,16 +324,16 @@ export default function StackUniverseSection() {
                 <TechConstellation3D
                   selectedSkill={selectedSkill}
                   onSelectSkill={(skill) => {
-                    setAutoSequence(false);
                     const idx = SKILLS.findIndex((s) => s.name === skill.name);
-                    if (idx !== -1) setSelectedIndex(idx);
+                    if (idx !== -1) triggerFocusSkill(idx);
                   }}
-                  autoSequence={autoSequence}
-                  exploded={exploded}
+                  forceBrainOpen={forceBrainOpen}
                   showLabels={showLabels}
                   turntable={turntable}
                   activePart={activeAssemblyKey(activeDomain)}
                   pointerRef={pointerRef}
+                  scrollProgressRef={scrollProgressRef}
+                  focusRequestRef={focusRequestRef}
                   onSequenceUpdate={handleSequenceUpdate}
                 />
 
@@ -332,7 +352,7 @@ export default function StackUniverseSection() {
                     </div>
                   </div>
                   <div className="font-mono text-[9.5px] text-slate-400">
-                    MOVE CURSOR TO STEER · CLICK NODE TO INSPECT
+                    SCROLL &amp; MOVE CURSOR TO DRIVE · CLICK NODE TO INSPECT
                   </div>
                 </div>
               </div>
@@ -421,23 +441,9 @@ export default function StackUniverseSection() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => setAutoSequence((prev) => !prev)}
+                      onClick={() => setForceBrainOpen((prev) => !prev)}
                       className={`cursor-pointer rounded-md border px-2.5 py-1 font-mono text-[9.5px] font-bold transition ${
-                        autoSequence
-                          ? "border-[#22d3ee] bg-[#22d3ee]/20 text-[#22d3ee]"
-                          : "border-white/10 bg-white/[0.03] text-slate-300"
-                      }`}
-                    >
-                      AUTO TOUR
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setAutoSequence(false);
-                        setExploded((prev) => !prev);
-                      }}
-                      className={`cursor-pointer rounded-md border px-2.5 py-1 font-mono text-[9.5px] font-bold transition ${
-                        !autoSequence && exploded
+                        forceBrainOpen
                           ? "border-[#a855f7] bg-[#a855f7]/25 text-white"
                           : "border-white/10 bg-white/[0.03] text-slate-300"
                       }`}
@@ -472,10 +478,7 @@ export default function StackUniverseSection() {
                         <button
                           key={skill.name}
                           type="button"
-                          onClick={() => {
-                            setAutoSequence(false);
-                            setSelectedIndex(idx);
-                          }}
+                          onClick={() => triggerFocusSkill(idx)}
                           className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg border px-2.5 py-2 text-left transition ${
                             isSel
                               ? "border-[#bef264] bg-[#bef264]/10"
@@ -505,39 +508,6 @@ export default function StackUniverseSection() {
                   </div>
                 </div>
               </div>
-            </div>
-
-            {/* BOTTOM TOUR TIMELINE BAR */}
-            <div className="flex flex-wrap items-center gap-3 border-t border-white/10 bg-[#0d0e1a] px-4 py-3">
-              <button
-                type="button"
-                onClick={() => setAutoSequence((prev) => !prev)}
-                aria-label={autoSequence ? "Pause skill tour" : "Play skill tour"}
-                className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#ff2a5f] text-white shadow-sm transition hover:scale-105"
-              >
-                {autoSequence ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
-              </button>
-
-              <div className="flex-1 min-w-[180px]">
-                <div className="mb-1 flex items-center justify-between font-mono text-[9.5px] text-slate-400">
-                  <span>GUIDED SKILL TOUR // {selectedSkill.name.toUpperCase()}</span>
-                  <span className="font-bold tabular-nums text-[#bef264]">
-                    {String(selectedIndex + 1).padStart(2, "0")} / {SKILLS.length}
-                  </span>
-                </div>
-                <div className="relative h-1.5 w-full rounded-full bg-white/10">
-                  <div
-                    className="h-full rounded-full bg-gradient-to-r from-[#a855f7] via-[#ff2a5f] to-[#bef264] transition-all duration-300"
-                    style={{
-                      width: `${((selectedIndex + 1) / SKILLS.length) * 100}%`,
-                    }}
-                  />
-                </div>
-              </div>
-
-              <span className="hidden sm:inline font-mono text-[9.5px] text-slate-400">
-                16 VERIFIED TECHNOLOGIES · B.TECH CSE &apos;24
-              </span>
             </div>
           </div>
         </ScrollLayer>

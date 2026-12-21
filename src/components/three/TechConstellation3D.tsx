@@ -261,9 +261,10 @@ function CyberOctopusModel({
   selected,
   onSelect,
   pointerRef,
+  scrollProgressRef,
+  focusRequestRef,
   dragOffsetRef,
-  autoSequence,
-  manualBrainOpen,
+  forceBrainOpen,
   showLabels,
   turntable,
   activePart,
@@ -272,9 +273,10 @@ function CyberOctopusModel({
   selected: SkillNode;
   onSelect: (s: SkillNode) => void;
   pointerRef: React.MutableRefObject<{ x: number; y: number }>;
+  scrollProgressRef: React.MutableRefObject<number>;
+  focusRequestRef: React.MutableRefObject<{ skillName: string; nonce: number } | null>;
   dragOffsetRef: React.MutableRefObject<{ x: number; y: number }>;
-  autoSequence: boolean;
-  manualBrainOpen: boolean;
+  forceBrainOpen: boolean;
   showLabels: boolean;
   turntable: boolean;
   activePart: string;
@@ -293,6 +295,9 @@ function CyberOctopusModel({
   const swimThrustRef = useRef(0);
   const handZoomWeightRef = useRef(0);
   const seqTimeRef = useRef(0);
+  const prevScrollRef = useRef<number | null>(null);
+  const prevPointerRef = useRef({ x: 0, y: 0 });
+  const lastFocusNonceRef = useRef<number | null>(null);
   const lastReportedPhaseRef = useRef("");
   const lastReportedNodeRef = useRef<number | null>(null);
 
@@ -313,99 +318,133 @@ function CyberOctopusModel({
     const px = pointerRef.current.x;
     const py = pointerRef.current.y;
 
-    let targetOpen = manualBrainOpen ? 1 : 0;
+    // Handle explicit skill clicks by jumping timeline directly to that arm or open brain
+    const req = focusRequestRef.current;
+    if (req && req.nonce !== lastFocusNonceRef.current) {
+      lastFocusNonceRef.current = req.nonce;
+      const skillIdx = SKILLS.findIndex((s) => s.name === req.skillName);
+      const armPos = ARM_SKILL_INDICES.indexOf(skillIdx);
+      if (armPos !== -1) {
+        seqTimeRef.current = T_CLOSE_OUT_END + armPos * ARM_STEP_SEC + ARM_STEP_SEC * 0.42;
+      } else if (BRAIN_SKILL_INDICES.includes(skillIdx)) {
+        seqTimeRef.current = T_CLOSED_END + 0.7;
+      }
+    }
+
+    // Drive showcase progression continuously through Scrolling + Cursor Moving + subtle ambient flow
+    const currScroll = scrollProgressRef.current;
+    const scrollDelta =
+      prevScrollRef.current === null ? 0 : currScroll - prevScrollRef.current;
+    prevScrollRef.current = currScroll;
+
+    const pointerSpeed = Math.hypot(
+      px - prevPointerRef.current.x,
+      py - prevPointerRef.current.y
+    );
+    prevPointerRef.current.x = px;
+    prevPointerRef.current.y = py;
+
+    const scrollDrive = scrollDelta * T_LOOP_TOTAL * 1.45;
+    const cursorDrive = Math.min(pointerSpeed, 0.25) * 1.25;
+    const ambientDrive = delta * 0.72;
+
+    seqTimeRef.current =
+      (((seqTimeRef.current + ambientDrive + scrollDrive + cursorDrive) %
+        T_LOOP_TOTAL) +
+        T_LOOP_TOTAL) %
+      T_LOOP_TOTAL;
+
+    const st = seqTimeRef.current;
+    let targetOpen = 0;
     let targetZoom = 1;
     let targetPosX = 0;
     let targetPosY = 0;
     let targetRotYOffset = 0;
-    let phaseLabel = "MANUAL";
+    let phaseLabel = "PHASE 01 // BRAIN SEALED";
     let spotlightSkillIdx: number | null = null;
     let handZoom = 0;
 
-    if (autoSequence) {
-      seqTimeRef.current = (seqTimeRef.current + delta) % T_LOOP_TOTAL;
-      const st = seqTimeRef.current;
+    if (st < T_CLOSED_END) {
+      // PHASE 1: Brain closed
+      targetOpen = 0;
+      targetZoom = 1.0;
+      targetPosY = Math.sin(t * 1.8) * 0.08;
+      swimThrustRef.current = 0;
+      phaseLabel = "PHASE 01 // BRAIN SEALED";
+      spotlightSkillIdx = null;
+    } else if (st < T_OPEN_ZOOM_END) {
+      // PHASE 2: Brain opens & zooms in
+      targetOpen = 1;
+      targetZoom = isCompact ? 1.24 : 1.36;
+      targetPosY = -0.36;
+      swimThrustRef.current = 0;
+      phaseLabel = "PHASE 02 // BRAIN OPEN & ZOOM IN";
+      spotlightSkillIdx = null;
+    } else if (st < T_CLOSE_OUT_END) {
+      // PHASE 3: Brain closes & zooms out
+      targetOpen = 0;
+      targetZoom = 1.0;
+      targetPosY = 0;
+      swimThrustRef.current = 0;
+      phaseLabel = "PHASE 03 // BRAIN SEAL & ZOOM OUT";
+      spotlightSkillIdx = null;
+    } else if (st < T_HANDS_END) {
+      // PHASE 4: Each of the 8 Octopus Hands zooms in -> holds -> zooms out one by one!
+      const elapsedHands = st - T_CLOSE_OUT_END;
+      const armIdx = Math.min(ARM_COUNT - 1, Math.floor(elapsedHands / ARM_STEP_SEC));
+      const u = (elapsedHands % ARM_STEP_SEC) / ARM_STEP_SEC; // 0..1 inside this hand
 
-      if (st < T_CLOSED_END) {
-        // PHASE 1: Brain closed
-        targetOpen = 0;
-        targetZoom = 1.0;
-        targetPosY = Math.sin(t * 1.8) * 0.08;
-        swimThrustRef.current = 0;
-        phaseLabel = "PHASE 01 // BRAIN SEALED";
-        spotlightSkillIdx = null;
-      } else if (st < T_OPEN_ZOOM_END) {
-        // PHASE 2: Brain opens & zooms in
-        targetOpen = 1;
-        targetZoom = isCompact ? 1.24 : 1.36;
-        targetPosY = -0.36;
-        swimThrustRef.current = 0;
-        phaseLabel = "PHASE 02 // BRAIN OPEN & ZOOM IN";
-        spotlightSkillIdx = null;
-      } else if (st < T_CLOSE_OUT_END) {
-        // PHASE 3: Brain closes & zooms out
-        targetOpen = 0;
-        targetZoom = 1.0;
-        targetPosY = 0;
-        swimThrustRef.current = 0;
-        phaseLabel = "PHASE 03 // BRAIN SEAL & ZOOM OUT";
-        spotlightSkillIdx = null;
-      } else if (st < T_HANDS_END) {
-        // PHASE 4: Each of the 8 Octopus Hands zooms in -> holds -> zooms out one by one!
-        const elapsedHands = st - T_CLOSE_OUT_END;
-        const armIdx = Math.min(ARM_COUNT - 1, Math.floor(elapsedHands / ARM_STEP_SEC));
-        const u = (elapsedHands % ARM_STEP_SEC) / ARM_STEP_SEC; // 0..1 inside this hand
-
-        // Smooth Zoom In (0..0.32), Hold Zoomed (0.32..0.72), Zoom Out (0.72..1.0)
-        if (u < 0.32) {
-          const k = u / 0.32;
-          handZoom = k * k * (3 - 2 * k);
-        } else if (u < 0.72) {
-          handZoom = 1;
-        } else {
-          const k = (1 - u) / 0.28;
-          handZoom = k * k * (3 - 2 * k);
-        }
-
-        const skillIndex = ARM_SKILL_INDICES[armIdx];
-        spotlightSkillIdx = skillIndex;
-
-        // Rotate around Y by (armAngle - PI/2) so (cos(armAngle), y, sin(armAngle)) faces +Z camera cleanly!
-        const armAngle = ARM_ANGLES[armIdx];
-        targetRotYOffset = armAngle - Math.PI * 0.5;
-
-        targetOpen = 0;
-        const zoomMax = isCompact ? 1.24 : 1.36;
-        targetZoom = 1.0 + handZoom * (zoomMax - 1.0);
-        // Lift octopus slightly during hand zoom so the zoomed arm tip & language badge sit dead-center
-        targetPosY = handZoom * (isCompact ? 0.52 : 0.62);
-        targetPosX = 0;
-        swimThrustRef.current = 0;
-
-        const zoomState = u < 0.68 ? "ZOOM IN" : "ZOOM OUT";
-        phaseLabel = `HAND 0${armIdx + 1}/0${ARM_COUNT} · ${SKILLS[
-          skillIndex
-        ].name.toUpperCase()} (${zoomState})`;
-      } else if (st < T_FLY_UP_END) {
-        // PHASE 5A: Octopus rockets upwards off-screen!
-        const p = (st - T_HANDS_END) / (T_FLY_UP_END - T_HANDS_END);
-        targetOpen = 0;
-        targetZoom = 1.0;
-        targetPosY = Math.pow(p, 1.8) * 6.4;
-        swimThrustRef.current = 1;
-        phaseLabel = "PHASE 05 // SWIMMING UPWARDS";
-        spotlightSkillIdx = null;
+      if (u < 0.32) {
+        const k = u / 0.32;
+        handZoom = k * k * (3 - 2 * k);
+      } else if (u < 0.72) {
+        handZoom = 1;
       } else {
-        // PHASE 5B: Swims smoothly back up from the bottom!
-        const p = (st - T_FLY_UP_END) / (T_LOOP_TOTAL - T_FLY_UP_END);
-        const eased = 1 - Math.pow(1 - p, 3);
-        targetOpen = 0;
-        targetZoom = 1.0;
-        targetPosY = -6.2 * (1 - eased);
-        swimThrustRef.current = 0.75 * (1 - eased);
-        phaseLabel = "PHASE 06 // RETURNING FROM DEEP";
-        spotlightSkillIdx = null;
+        const k = (1 - u) / 0.28;
+        handZoom = k * k * (3 - 2 * k);
       }
+
+      const skillIndex = ARM_SKILL_INDICES[armIdx];
+      spotlightSkillIdx = skillIndex;
+
+      // Rotate around Y by (armAngle - PI/2) so (cos(armAngle), y, sin(armAngle)) faces +Z camera cleanly!
+      const armAngle = ARM_ANGLES[armIdx];
+      targetRotYOffset = armAngle - Math.PI * 0.5;
+
+      targetOpen = 0;
+      const zoomMax = isCompact ? 1.24 : 1.36;
+      targetZoom = 1.0 + handZoom * (zoomMax - 1.0);
+      targetPosY = handZoom * (isCompact ? 0.52 : 0.62);
+      targetPosX = 0;
+      swimThrustRef.current = 0;
+
+      const zoomState = u < 0.68 ? "ZOOM IN" : "ZOOM OUT";
+      phaseLabel = `HAND 0${armIdx + 1}/0${ARM_COUNT} · ${SKILLS[
+        skillIndex
+      ].name.toUpperCase()} (${zoomState})`;
+    } else if (st < T_FLY_UP_END) {
+      // PHASE 5A: Octopus rockets upwards off-screen!
+      const p = (st - T_HANDS_END) / (T_FLY_UP_END - T_HANDS_END);
+      targetOpen = 0;
+      targetZoom = 1.0;
+      targetPosY = Math.pow(p, 1.8) * 6.4;
+      swimThrustRef.current = 1;
+      phaseLabel = "PHASE 05 // SWIMMING UPWARDS";
+      spotlightSkillIdx = null;
+    } else {
+      // PHASE 5B: Swims smoothly back up from the bottom!
+      const p = (st - T_FLY_UP_END) / (T_LOOP_TOTAL - T_FLY_UP_END);
+      const eased = 1 - Math.pow(1 - p, 3);
+      targetOpen = 0;
+      targetZoom = 1.0;
+      targetPosY = -6.2 * (1 - eased);
+      swimThrustRef.current = 0.75 * (1 - eased);
+      phaseLabel = "PHASE 06 // RETURNING FROM DEEP";
+      spotlightSkillIdx = null;
+    }
+
+    if (forceBrainOpen) {
+      targetOpen = 1;
     }
 
     handZoomWeightRef.current = handZoom;
@@ -769,22 +808,24 @@ function CyberOctopusModel({
 export default function TechConstellation3D({
   selectedSkill,
   onSelectSkill,
-  autoSequence,
-  exploded,
+  forceBrainOpen,
   showLabels,
   turntable,
   activePart,
   pointerRef,
+  scrollProgressRef,
+  focusRequestRef,
   onSequenceUpdate,
 }: {
   selectedSkill: SkillNode;
   onSelectSkill: (s: SkillNode) => void;
-  autoSequence: boolean;
-  exploded: boolean;
+  forceBrainOpen: boolean;
   showLabels: boolean;
   turntable: boolean;
   activePart: string;
   pointerRef: React.MutableRefObject<{ x: number; y: number }>;
+  scrollProgressRef: React.MutableRefObject<number>;
+  focusRequestRef: React.MutableRefObject<{ skillName: string; nonce: number } | null>;
   onSequenceUpdate: (phase: string, nodeIdx: number | null) => void;
 }) {
   const dragOffsetRef = useRef({ x: 0, y: 0 });
@@ -829,9 +870,10 @@ export default function TechConstellation3D({
           selected={selectedSkill}
           onSelect={onSelectSkill}
           pointerRef={pointerRef}
+          scrollProgressRef={scrollProgressRef}
+          focusRequestRef={focusRequestRef}
           dragOffsetRef={dragOffsetRef}
-          autoSequence={autoSequence}
-          manualBrainOpen={exploded}
+          forceBrainOpen={forceBrainOpen}
           showLabels={showLabels}
           turntable={turntable}
           activePart={activePart}
