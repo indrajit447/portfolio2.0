@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import dynamic from "next/dynamic";
-import { motion, useScroll, useMotionValueEvent } from "framer-motion";
+import { motion } from "framer-motion";
 import { Pause, Play } from "lucide-react";
 import { SKILLS, SkillNode } from "@/data/portfolio";
 import { ScrollLayer } from "@/components/MotionLayer";
@@ -23,35 +23,28 @@ const ASSEMBLIES = [
 export default function StackUniverseSection() {
   const sectionRef = useRef<HTMLElement>(null);
   const pointerRef = useRef({ x: 0, y: 0 });
-  const scrollProgressRef = useRef(0);
-
-  const { scrollYProgress } = useScroll({
-    target: sectionRef,
-    offset: ["start end", "end start"],
-  });
-
-  useMotionValueEvent(scrollYProgress, "change", (val) => {
-    scrollProgressRef.current = val;
-  });
 
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [activeAssembly, setActiveAssembly] =
     useState<(typeof ASSEMBLIES)[number]["key"]>("ALL");
+  const [autoSequence, setAutoSequence] = useState(true);
+  const [phaseLabel, setPhaseLabel] = useState("PHASE 01 // BRAIN SEALED");
   const [exploded, setExploded] = useState(true);
   const [showLabels, setShowLabels] = useState(true);
   const [turntable, setTurntable] = useState(true);
-  const [playingLog, setPlayingLog] = useState(false);
   const [tilt, setTilt] = useState({ pitch: 0.23, roll: -1.07 });
 
   const selectedSkill: SkillNode = SKILLS[selectedIndex] ?? SKILLS[0];
 
-  useEffect(() => {
-    if (!playingLog) return;
-    const timer = setInterval(() => {
-      setSelectedIndex((prev) => (prev + 1) % SKILLS.length);
-    }, 1800);
-    return () => clearInterval(timer);
-  }, [playingLog]);
+  const handleSequenceUpdate = useCallback(
+    (phase: string, nodeIdx: number | null) => {
+      setPhaseLabel(phase);
+      if (nodeIdx !== null) {
+        setSelectedIndex(nodeIdx);
+      }
+    },
+    []
+  );
 
   const handleSectionPointerMove = (e: React.PointerEvent<HTMLElement>) => {
     if (e.pointerType === "touch" || !sectionRef.current) return;
@@ -278,7 +271,10 @@ export default function StackUniverseSection() {
                         <button
                           key={s.name}
                           type="button"
-                          onClick={() => setSelectedIndex(idx)}
+                          onClick={() => {
+                            setAutoSequence(false);
+                            setSelectedIndex(idx);
+                          }}
                           className="flex w-full cursor-pointer items-center gap-2 text-left group"
                         >
                           <span
@@ -312,25 +308,27 @@ export default function StackUniverseSection() {
               <div className="order-1 lg:order-2 relative lg:col-span-6 flex flex-col justify-between bg-[radial-gradient(circle_at_50%_45%,rgba(168,85,247,0.14)_0%,rgba(34,211,238,0.06)_45%,#06060b_100%)]">
                 <div className="cyber-grid pointer-events-none absolute inset-0 opacity-45" />
 
-                <div className="relative z-10 flex items-center justify-between px-4 pt-3 font-mono text-[9.5px] text-slate-400">
+                <div className="relative z-10 flex items-center justify-between gap-2 px-4 pt-3 font-mono text-[9.5px] text-slate-400">
                   <span>MODEL OCTO-8 // REV 4</span>
-                  <span className="text-[#22d3ee]">
-                    {exploded ? "EXPLODED VIEW" : "ASSEMBLED CORE"}
+                  <span className="truncate rounded-full border border-[#22d3ee]/35 bg-[#0b1322]/90 px-2.5 py-0.5 text-[#bef264]">
+                    {phaseLabel}
                   </span>
                 </div>
 
                 <TechConstellation3D
                   selectedSkill={selectedSkill}
                   onSelectSkill={(skill) => {
+                    setAutoSequence(false);
                     const idx = SKILLS.findIndex((s) => s.name === skill.name);
                     if (idx !== -1) setSelectedIndex(idx);
                   }}
+                  autoSequence={autoSequence}
                   exploded={exploded}
                   showLabels={showLabels}
                   turntable={turntable}
                   activePart={activeAssembly}
                   pointerRef={pointerRef}
-                  scrollProgressRef={scrollProgressRef}
+                  onSequenceUpdate={handleSequenceUpdate}
                 />
 
                 <div className="relative z-10 flex items-end justify-between px-4 pb-3">
@@ -430,10 +428,24 @@ export default function StackUniverseSection() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => setExploded((prev) => !prev)}
+                      onClick={() => setAutoSequence((prev) => !prev)}
                       className={`cursor-pointer rounded border px-2.5 py-1 font-mono text-[9.5px] font-bold transition ${
-                        exploded
+                        autoSequence
                           ? "border-[#22d3ee] bg-[#22d3ee]/20 text-[#22d3ee]"
+                          : "border-white/10 bg-white/[0.03] text-slate-300"
+                      }`}
+                    >
+                      AUTO SHOW
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAutoSequence(false);
+                        setExploded((prev) => !prev);
+                      }}
+                      className={`cursor-pointer rounded border px-2.5 py-1 font-mono text-[9.5px] font-bold transition ${
+                        !autoSequence && exploded
+                          ? "border-[#a855f7] bg-[#a855f7]/25 text-white"
                           : "border-white/10 bg-white/[0.03] text-slate-300"
                       }`}
                     >
@@ -467,7 +479,10 @@ export default function StackUniverseSection() {
                         <button
                           key={skill.name}
                           type="button"
-                          onClick={() => setSelectedIndex(idx)}
+                          onClick={() => {
+                            setAutoSequence(false);
+                            setSelectedIndex(idx);
+                          }}
                           className={`flex w-full cursor-pointer items-center justify-between rounded-lg border px-2.5 py-1.5 text-left transition ${
                             isSel
                               ? "border-[#bef264] bg-[#bef264]/10"
@@ -503,11 +518,11 @@ export default function StackUniverseSection() {
             <div className="flex flex-wrap items-center gap-3 border-t border-white/10 bg-[#0d0e1a] px-4 py-3">
               <button
                 type="button"
-                onClick={() => setPlayingLog((prev) => !prev)}
-                aria-label={playingLog ? "Pause skill cycle" : "Play skill cycle"}
+                onClick={() => setAutoSequence((prev) => !prev)}
+                aria-label={autoSequence ? "Pause octopus sequence" : "Play octopus sequence"}
                 className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#ff2a5f] text-white shadow-sm transition hover:scale-105"
               >
-                {playingLog ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
+                {autoSequence ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
               </button>
 
               <div className="flex-1 min-w-[180px]">

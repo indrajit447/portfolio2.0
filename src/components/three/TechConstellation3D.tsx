@@ -28,24 +28,35 @@ function getShortLabel(name: string) {
   return SHORT_LABELS[name] ?? name;
 }
 
+// Choreography timeline durations (seconds)
+const T_CLOSED_END = 1.4;       // Phase 1: Brain closed
+const T_OPEN_ZOOM_END = 3.8;    // Phase 2: Brain opens & zooms in
+const T_CLOSE_OUT_END = 5.4;    // Phase 3: Brain closes & zooms out
+const NODE_STEP_SEC = 0.65;     // 0.65s per skill/language node
+const T_NODES_END = T_CLOSE_OUT_END + SKILLS.length * NODE_STEP_SEC; // ~15.8s
+const T_FLY_UP_END = T_NODES_END + 1.35; // Flies upwards off-screen
+const T_LOOP_TOTAL = T_FLY_UP_END + 1.45; // Swims back in from bottom -> loops
+
 function OctopusArmWithSkill({
   angle,
   armSkill,
   isSelected,
+  isSpotlighted,
   onSelect,
   showLabels,
-  exploded,
   turntable,
   pointerRef,
+  swimThrust,
 }: {
   angle: number;
   armSkill: SkillNode;
   isSelected: boolean;
+  isSpotlighted: boolean;
   onSelect: (s: SkillNode) => void;
   showLabels: boolean;
-  exploded: boolean;
   turntable: boolean;
   pointerRef: React.MutableRefObject<{ x: number; y: number }>;
+  swimThrust: React.MutableRefObject<number>;
 }) {
   const segRefs = useRef<(THREE.Group | null)[]>([]);
   const tipNodeRef = useRef<THREE.Group>(null);
@@ -56,8 +67,8 @@ function OctopusArmWithSkill({
     const swimSpeed = turntable ? 2.6 : 1.4;
     const px = pointerRef.current.x;
     const py = pointerRef.current.y;
+    const thrust = swimThrust.current;
 
-    // Rhythmic octopus propulsion stroke: arms contract & sweep down to push upward
     const strokePhase = Math.sin(t * swimSpeed);
 
     for (let i = 0; i < SEGMENT_COUNT; i++) {
@@ -65,33 +76,35 @@ function OctopusArmWithSkill({
       if (!grp) continue;
       const p = i / (SEGMENT_COUNT - 1);
 
-      const dynamicSpread =
-        baseRadius + p * (exploded ? 1.55 : 1.32) - strokePhase * p * 0.22;
-      const wave = Math.sin(t * swimSpeed - i * 0.5 + angle) * (0.08 + p * 0.14);
-      const curlUp = Math.pow(Math.max(0, p - 0.58), 1.5) * 0.72;
+      // When flying upward (thrust > 0), arms sweep tightly inward & trail downward like jet propulsion
+      const spreadFactor = 1.42 - thrust * 0.55 - strokePhase * 0.18;
+      const dynamicSpread = baseRadius + p * spreadFactor;
+      const wave = Math.sin(t * swimSpeed - i * 0.5 + angle) * (0.07 + p * 0.13);
+      const curlUp = Math.pow(Math.max(0, p - 0.58), 1.5) * 0.72 * (1 - thrust * 0.85);
       const thrustDrop =
         -0.28 -
-        Math.sin(p * Math.PI * 0.72) * (0.75 + strokePhase * 0.18) +
+        Math.sin(p * Math.PI * 0.72) * (0.75 + strokePhase * 0.16 + thrust * 0.75) +
         curlUp +
-        wave * 0.32;
+        wave * 0.3;
 
-      const dragX = -px * p * 0.28;
-      const dragY = -py * p * 0.16;
+      const dragX = -px * p * 0.25;
+      const dragY = -py * p * 0.14;
 
-      const x = Math.cos(angle + wave * 0.28) * dynamicSpread + dragX;
-      const z = Math.sin(angle + wave * 0.28) * dynamicSpread;
-      const y = thrustDrop + dragY + (exploded ? -0.1 : 0);
+      const x = Math.cos(angle + wave * 0.26) * dynamicSpread + dragX;
+      const z = Math.sin(angle + wave * 0.26) * dynamicSpread;
+      const y = thrustDrop + dragY;
 
       grp.position.set(x, y, z);
       grp.rotation.y = -angle;
-      grp.rotation.z = -0.45 - p * 0.7 + curlUp * 1.2 + wave * 0.35;
+      grp.rotation.z = -0.45 - p * 0.7 + curlUp * 1.2 + wave * 0.32;
 
-      // Anchor skill telemetry node near the tentacle tip
       if (i === SEGMENT_COUNT - 1 && tipNodeRef.current) {
         tipNodeRef.current.position.set(x, y - 0.18, z);
       }
     }
   });
+
+  const highlighted = isSelected || isSpotlighted;
 
   return (
     <group>
@@ -117,9 +130,9 @@ function OctopusArmWithSkill({
             <mesh position={[0, 0.08, 0]}>
               <cylinderGeometry args={[0.072, 0.072, 0.028, 12]} />
               <meshStandardMaterial
-                color={isSelected || isTip ? "#bef264" : "#22d3ee"}
-                emissive={isSelected || isTip ? "#bef264" : "#22d3ee"}
-                emissiveIntensity={isSelected ? 2.4 : 1.15}
+                color={highlighted || isTip ? "#bef264" : "#22d3ee"}
+                emissive={highlighted || isTip ? "#bef264" : "#22d3ee"}
+                emissiveIntensity={highlighted ? 2.4 : 1.1}
               />
             </mesh>
             {i < SEGMENT_COUNT - 1 && (
@@ -139,27 +152,30 @@ function OctopusArmWithSkill({
       {/* Arm-Tip Skill / Language Telemetry Node */}
       <group ref={tipNodeRef}>
         <mesh
+          scale={isSpotlighted ? 1.65 : 1}
           onClick={(e) => {
             e.stopPropagation();
             onSelect(armSkill);
           }}
         >
-          <octahedronGeometry args={[0.09, 0]} />
+          <octahedronGeometry args={[0.095, 0]} />
           <meshStandardMaterial
-            color={isSelected ? "#bef264" : armSkill.color}
-            emissive={isSelected ? "#bef264" : armSkill.color}
-            emissiveIntensity={1.8}
+            color={highlighted ? "#bef264" : armSkill.color}
+            emissive={highlighted ? "#bef264" : armSkill.color}
+            emissiveIntensity={isSpotlighted ? 2.8 : 1.7}
           />
         </mesh>
 
         {showLabels && (
-          <Html center position={[0, -0.2, 0]} zIndexRange={[10, 0]}>
+          <Html center position={[0, -0.22, 0]} zIndexRange={[10, 0]}>
             <button
               type="button"
               onClick={() => onSelect(armSkill)}
-              className={`cursor-pointer whitespace-nowrap rounded-full border px-2 py-0.5 font-mono text-[8.5px] sm:text-[9.5px] font-bold backdrop-blur transition-all ${
-                isSelected
-                  ? "scale-110 border-[#bef264] bg-[#bef264] text-black shadow-[0_0_16px_rgba(190,242,100,0.75)]"
+              className={`cursor-pointer whitespace-nowrap rounded-full border px-2 py-0.5 font-mono text-[8.5px] sm:text-[9.5px] font-bold backdrop-blur transition-all duration-200 ${
+                isSpotlighted
+                  ? "scale-125 border-[#bef264] bg-[#bef264] text-black shadow-[0_0_24px_rgba(190,242,100,0.9)]"
+                  : isSelected
+                  ? "scale-110 border-[#22d3ee] bg-[#22d3ee] text-black"
                   : "border-white/20 bg-[#070812]/85 text-slate-200 hover:border-[#22d3ee] hover:text-white"
               }`}
             >
@@ -180,18 +196,17 @@ function PropulsionBubbles({ turntable }: { turntable: boolean }) {
         x: Math.sin(i * 4.2) * 0.65,
         z: Math.cos(i * 3.7) * 0.65,
         offset: (i / 14) * 3.0,
-        speed: 0.9 + (i % 4) * 0.25,
+        speed: 0.95 + (i % 4) * 0.25,
         size: 0.03 + (i % 3) * 0.015,
       })),
     []
   );
 
   useFrame((state) => {
-    const t = state.clock.elapsedTime * (turntable ? 1.2 : 0.7);
+    const t = state.clock.elapsedTime * (turntable ? 1.25 : 0.7);
     seeds.forEach((b, i) => {
       const m = bubbleRefs.current[i];
       if (!m) return;
-      // Streams downward under the swimming octopus to give constant upward motion feel
       const cycle = ((t * b.speed + b.offset) % 3.2) / 3.2;
       m.position.y = -0.3 - cycle * 2.5;
       m.position.x = b.x + Math.sin(t * 2 + i) * 0.08;
@@ -223,21 +238,23 @@ function CyberOctopusModel({
   onSelect,
   pointerRef,
   dragOffsetRef,
-  scrollProgressRef,
-  exploded,
+  autoSequence,
+  manualBrainOpen,
   showLabels,
   turntable,
   activePart,
+  onSequenceUpdate,
 }: {
   selected: SkillNode;
   onSelect: (s: SkillNode) => void;
   pointerRef: React.MutableRefObject<{ x: number; y: number }>;
   dragOffsetRef: React.MutableRefObject<{ x: number; y: number }>;
-  scrollProgressRef: React.MutableRefObject<number>;
-  exploded: boolean;
+  autoSequence: boolean;
+  manualBrainOpen: boolean;
   showLabels: boolean;
   turntable: boolean;
   activePart: string;
+  onSequenceUpdate: (phase: string, nodeIdx: number | null) => void;
 }) {
   const rootRef = useRef<THREE.Group>(null);
   const headBaseRef = useRef<THREE.Group>(null);
@@ -249,11 +266,15 @@ function CyberOctopusModel({
   const brainHaloNodesRef = useRef<THREE.Group>(null);
   const collarGearRef = useRef<THREE.Mesh>(null);
 
+  const swimThrustRef = useRef(0);
+  const seqTimeRef = useRef(0);
+  const lastReportedPhaseRef = useRef("");
+  const lastReportedNodeRef = useRef<number | null>(null);
+
   const { viewport } = useThree();
   const isCompact = viewport.width < 4.5;
-  const baseScale = isCompact ? 0.66 : 0.86;
+  const baseScale = isCompact ? 0.65 : 0.85;
 
-  // Split 16 skills cleanly: 8 bloom out of the open Brain Halo, 8 ride on the 8 Octopus Arms
   const brainSkills = useMemo(() => SKILLS.slice(0, 8), []);
   const armSkills = useMemo(() => SKILLS.slice(8, 16), []);
 
@@ -266,125 +287,215 @@ function CyberOctopusModel({
     const t = state.clock.elapsedTime;
     const px = pointerRef.current.x;
     const py = pointerRef.current.y;
-    const swimSpeed = turntable ? 2.6 : 1.4;
 
-    // Combine scroll progress + cursor proximity + exploded toggle for brain opening (0 -> 1)
-    const cursorMagnitude = Math.min(1, Math.hypot(px, py) * 1.15);
-    const scrollOpen = THREE.MathUtils.clamp(scrollProgressRef.current * 1.35, 0, 1);
-    const targetOpen = exploded
-      ? Math.max(0.55, Math.min(1, scrollOpen * 0.65 + cursorMagnitude * 0.6 + 0.25))
-      : Math.min(1, scrollOpen * 0.45 + cursorMagnitude * 0.5);
+    let targetOpen = manualBrainOpen ? 1 : 0;
+    let targetZoom = 1;
+    let targetPosY = 0;
+    let targetRotYOffset = 0;
+    let phaseLabel = "MANUAL";
+    let spotlightIdx: number | null = null;
+
+    if (autoSequence) {
+      seqTimeRef.current = (seqTimeRef.current + delta) % T_LOOP_TOTAL;
+      const st = seqTimeRef.current;
+
+      if (st < T_CLOSED_END) {
+        // PHASE 1: Brain closed, steady hover
+        targetOpen = 0;
+        targetZoom = 1.0;
+        targetPosY = Math.sin(t * 1.8) * 0.08;
+        swimThrustRef.current = 0;
+        phaseLabel = "PHASE 01 // BRAIN SEALED";
+        spotlightIdx = null;
+      } else if (st < T_OPEN_ZOOM_END) {
+        // PHASE 2: Brain opens & zooms in close on the neural core
+        targetOpen = 1;
+        targetZoom = isCompact ? 1.38 : 1.54;
+        targetPosY = -0.58; // shift octopus down so open brain sits dead-center!
+        swimThrustRef.current = 0;
+        phaseLabel = "PHASE 02 // BRAIN OPEN & ZOOM";
+        spotlightIdx = null;
+      } else if (st < T_CLOSE_OUT_END) {
+        // PHASE 3: Brain powers down, closes & zooms back out
+        targetOpen = 0;
+        targetZoom = 1.0;
+        targetPosY = 0;
+        swimThrustRef.current = 0;
+        phaseLabel = "PHASE 03 // SEAL & ZOOM OUT";
+        spotlightIdx = null;
+      } else if (st < T_NODES_END) {
+        // PHASE 4: Show & zoom in on each skill & language node one by one!
+        const nodeIdx = Math.min(
+          SKILLS.length - 1,
+          Math.floor((st - T_CLOSE_OUT_END) / NODE_STEP_SEC)
+        );
+        spotlightIdx = nodeIdx;
+        // Keep brain slightly cracked / glowing if scanning Brain Halo nodes (0..7)
+        targetOpen = nodeIdx < 8 ? 0.68 : 0.2;
+        targetZoom = isCompact ? 1.18 : 1.28;
+        targetPosY = nodeIdx < 8 ? -0.35 : 0.12;
+        swimThrustRef.current = 0.1;
+
+        // Rotate octopus smoothly so the current node faces front (+Z)
+        if (nodeIdx < 8) {
+          const angle = (nodeIdx / 8) * Math.PI * 2;
+          targetRotYOffset = -angle + Math.PI * 0.5;
+        } else {
+          const armIdx = nodeIdx - 8;
+          const angle = (armIdx / 8) * Math.PI * 2;
+          targetRotYOffset = -angle + Math.PI * 0.5;
+        }
+
+        phaseLabel = `PHASE 04 // NODE ${String(nodeIdx + 1).padStart(2, "0")}/${SKILLS.length}: ${SKILLS[
+          nodeIdx
+        ].name.toUpperCase()}`;
+      } else if (st < T_FLY_UP_END) {
+        // PHASE 5A: Octopus fires jets & flies upwards off screen!
+        const p = (st - T_NODES_END) / (T_FLY_UP_END - T_NODES_END);
+        targetOpen = 0;
+        targetZoom = 1.0;
+        targetPosY = Math.pow(p, 1.8) * 6.4;
+        swimThrustRef.current = 1;
+        phaseLabel = "PHASE 05 // LAUNCHING UPWARDS";
+        spotlightIdx = null;
+      } else {
+        // PHASE 5B: Swims back up smoothly from bottom to center!
+        const p = (st - T_FLY_UP_END) / (T_LOOP_TOTAL - T_FLY_UP_END);
+        const eased = 1 - Math.pow(1 - p, 3);
+        targetOpen = 0;
+        targetZoom = 1.0;
+        targetPosY = -6.2 * (1 - eased);
+        swimThrustRef.current = 0.75 * (1 - eased);
+        phaseLabel = "PHASE 06 // RETURNING FROM DEEP";
+        spotlightIdx = null;
+      }
+    }
+
+    // Notify parent HUD only when phase or active node changes
+    if (
+      lastReportedPhaseRef.current !== phaseLabel ||
+      lastReportedNodeRef.current !== spotlightIdx
+    ) {
+      lastReportedPhaseRef.current = phaseLabel;
+      lastReportedNodeRef.current = spotlightIdx;
+      onSequenceUpdate(phaseLabel, spotlightIdx);
+    }
 
     if (rootRef.current) {
-      // Automatic upward swimming surge cycle like a deep-sea robotics video
-      const swimSurge = Math.sin(t * swimSpeed - 0.8) * 0.24 + ((t * 0.18) % 0.35) * 0.2;
-      const autoRot = turntable ? t * 0.22 : 0;
-      const targetRotY = autoRot + px * 1.1 + dragOffsetRef.current.x;
-      const targetRotX = 0.12 - py * 0.48 + dragOffsetRef.current.y;
-      const targetRotZ = -px * 0.14;
+      const targetScale = baseScale * targetZoom;
+      const nextScale = THREE.MathUtils.lerp(
+        rootRef.current.scale.x,
+        targetScale,
+        0.08
+      );
+      rootRef.current.scale.setScalar(nextScale);
+
+      const autoSpin = turntable && spotlightIdx === null ? t * 0.22 : 0;
+      const targetRotY =
+        autoSpin + targetRotYOffset + px * 0.9 + dragOffsetRef.current.x;
+      const targetRotX = 0.14 - py * 0.45 + dragOffsetRef.current.y;
+      const targetRotZ = -px * 0.12;
 
       rootRef.current.position.x = THREE.MathUtils.lerp(
         rootRef.current.position.x,
-        px * (isCompact ? 0.16 : 0.38),
-        0.07
+        px * (isCompact ? 0.14 : 0.32),
+        0.08
       );
       rootRef.current.position.y = THREE.MathUtils.lerp(
         rootRef.current.position.y,
-        py * (isCompact ? 0.12 : 0.22) + swimSurge - 0.05,
-        0.08
+        py * (isCompact ? 0.1 : 0.18) + targetPosY,
+        0.1
       );
 
       rootRef.current.rotation.y = THREE.MathUtils.lerp(
         rootRef.current.rotation.y,
         targetRotY,
-        0.075
+        0.085
       );
       rootRef.current.rotation.x = THREE.MathUtils.lerp(
         rootRef.current.rotation.x,
         THREE.MathUtils.clamp(targetRotX, -0.65, 0.75),
-        0.075
+        0.085
       );
       rootRef.current.rotation.z = THREE.MathUtils.lerp(
         rootRef.current.rotation.z,
         targetRotZ,
-        0.07
+        0.08
       );
     }
 
-    // Robotic Skull Left & Right Armour Halves Hinge Open Automatically!
+    // Robotic Skull Halves Hinge Open & Closed Smoothly
     if (leftDomeRef.current && rightDomeRef.current) {
-      const openAngle = targetOpen * 0.58;
-      const openSlide = targetOpen * 0.42;
+      const openAngle = targetOpen * 0.62;
+      const openSlide = targetOpen * 0.44;
       const openLift = targetOpen * 0.14;
 
       leftDomeRef.current.rotation.z = THREE.MathUtils.lerp(
         leftDomeRef.current.rotation.z,
         openAngle,
-        0.08
+        0.09
       );
       leftDomeRef.current.position.x = THREE.MathUtils.lerp(
         leftDomeRef.current.position.x,
         -openSlide,
-        0.08
+        0.09
       );
       leftDomeRef.current.position.y = THREE.MathUtils.lerp(
         leftDomeRef.current.position.y,
         openLift,
-        0.08
+        0.09
       );
 
       rightDomeRef.current.rotation.z = THREE.MathUtils.lerp(
         rightDomeRef.current.rotation.z,
         -openAngle,
-        0.08
+        0.09
       );
       rightDomeRef.current.position.x = THREE.MathUtils.lerp(
         rightDomeRef.current.position.x,
         openSlide,
-        0.08
+        0.09
       );
       rightDomeRef.current.position.y = THREE.MathUtils.lerp(
         rightDomeRef.current.position.y,
         openLift,
-        0.08
+        0.09
       );
     }
 
-    // Neural Brain rises out of the open Octopus Head!
+    // Neural Brain rises out when open, retracts completely inside skull when closed
     if (brainGroupRef.current) {
-      const brainRiseY = 0.72 + targetOpen * 0.68;
-      const brainScale = 0.68 + targetOpen * 0.44;
+      const brainRiseY = 0.52 + targetOpen * 0.84;
+      const brainScale = 0.32 + targetOpen * 0.82;
       brainGroupRef.current.position.y = THREE.MathUtils.lerp(
         brainGroupRef.current.position.y,
         brainRiseY,
-        0.08
+        0.09
       );
-      const nextScale = THREE.MathUtils.lerp(
+      const nextBrainScale = THREE.MathUtils.lerp(
         brainGroupRef.current.scale.x,
         brainScale,
-        0.08
+        0.09
       );
-      brainGroupRef.current.scale.setScalar(nextScale);
+      brainGroupRef.current.scale.setScalar(nextBrainScale);
     }
 
     if (brainInnerRef.current) {
-      brainInnerRef.current.rotation.y += delta * 0.9;
-      brainInnerRef.current.rotation.x += delta * 0.55;
+      brainInnerRef.current.rotation.y += delta * 1.1;
+      brainInnerRef.current.rotation.x += delta * 0.65;
     }
 
     if (brainRingRef.current) {
-      brainRingRef.current.rotation.z -= delta * 0.8;
-      brainRingRef.current.rotation.x += delta * 0.4;
+      brainRingRef.current.rotation.z -= delta * 0.9;
+      brainRingRef.current.rotation.x += delta * 0.45;
     }
 
-    // 8 Brain Halo Skill Nodes expand outward from inside the open brain
     if (brainHaloNodesRef.current) {
-      brainHaloNodesRef.current.rotation.y += delta * 0.22;
-      const haloSpread = 0.45 + targetOpen * 0.65;
+      const haloSpread = 0.25 + Math.max(targetOpen, spotlightIdx !== null ? 0.8 : 0) * 0.85;
       const hs = THREE.MathUtils.lerp(
         brainHaloNodesRef.current.scale.x,
         haloSpread,
-        0.08
+        0.09
       );
       brainHaloNodesRef.current.scale.setScalar(hs);
     }
@@ -398,7 +509,6 @@ function CyberOctopusModel({
     <group ref={rootRef} scale={baseScale}>
       {/* 1. ROBOTIC OCTOPUS HEAD BASE + SPLIT-OPEN SKULL SHELLS */}
       <group ref={headBaseRef} position={[0, 0.56, 0]}>
-        {/* Lower Faceplate & Expressive Cyber Eyes */}
         <mesh position={[0, -0.05, 0]} scale={[0.78, 0.52, 0.82]}>
           <sphereGeometry args={[0.78, 28, 16, 0, Math.PI * 2, Math.PI * 0.42, Math.PI * 0.58]} />
           <meshStandardMaterial color="#141626" metalness={0.82} roughness={0.26} />
@@ -443,7 +553,7 @@ function CyberOctopusModel({
             <sphereGeometry
               args={[0.8, 12, 10, Math.PI * 0.5, Math.PI, 0, Math.PI * 0.54]}
             />
-            <meshBasicMaterial color="#a855f7" wireframe transparent opacity={0.4} />
+            <meshBasicMaterial color="#a855f7" wireframe transparent opacity={0.42} />
           </mesh>
         </group>
 
@@ -464,20 +574,19 @@ function CyberOctopusModel({
             <sphereGeometry
               args={[0.8, 12, 10, -Math.PI * 0.5, Math.PI, 0, Math.PI * 0.54]}
             />
-            <meshBasicMaterial color="#22d3ee" wireframe transparent opacity={0.4} />
+            <meshBasicMaterial color="#22d3ee" wireframe transparent opacity={0.42} />
           </mesh>
         </group>
       </group>
 
       {/* 2. AUTOMATICALLY RISING 3D NEURAL BRAIN + 8 SKILL/LANGUAGE HALO NODES */}
-      <group ref={brainGroupRef} position={[0, 1.25, 0]}>
-        {/* Twin Glowing Cerebral Brain Hemispheres */}
+      <group ref={brainGroupRef} position={[0, 0.52, 0]}>
         <mesh position={[-0.14, 0, 0]} scale={[0.88, 0.82, 1.1]}>
           <icosahedronGeometry args={[0.26, 2]} />
           <meshStandardMaterial
             color={selected.color}
             emissive="#a855f7"
-            emissiveIntensity={1.25}
+            emissiveIntensity={1.35}
             wireframe
           />
         </mesh>
@@ -486,64 +595,63 @@ function CyberOctopusModel({
           <meshStandardMaterial
             color="#22d3ee"
             emissive="#22d3ee"
-            emissiveIntensity={1.25}
+            emissiveIntensity={1.35}
             wireframe
           />
         </mesh>
 
-        {/* Central Synaptic Core */}
         <mesh ref={brainInnerRef}>
           <octahedronGeometry args={[0.18, 0]} />
           <meshStandardMaterial
             color="#bef264"
             emissive="#bef264"
-            emissiveIntensity={2.3}
+            emissiveIntensity={2.5}
           />
         </mesh>
 
-        {/* Orbiting Neural Gyro Ring */}
         <mesh ref={brainRingRef} rotation={[Math.PI / 3, 0.3, 0]}>
           <torusGeometry args={[0.46, 0.018, 10, 40]} />
           <meshStandardMaterial
             color="#ff2a5f"
             emissive="#ff2a5f"
-            emissiveIntensity={1.6}
+            emissiveIntensity={1.7}
           />
         </mesh>
 
-        {/* 8 Skill & Language Nodes blooming from the Open Brain */}
+        {/* 8 Skill & Language Nodes around Brain */}
         <group ref={brainHaloNodesRef}>
           {brainSkills.map((skill, idx) => {
             const a = (idx / brainSkills.length) * Math.PI * 2;
             const r = 1.48;
-            const yOffset = (idx % 2 === 0 ? 0.32 : -0.14);
+            const yOffset = idx % 2 === 0 ? 0.3 : -0.14;
             const pos: [number, number, number] = [Math.cos(a) * r, yOffset, Math.sin(a) * r];
             const isSel = skill.name === selected.name;
 
             return (
               <group key={skill.name} position={pos}>
                 <mesh
+                  scale={isSel ? 1.65 : 1}
                   onClick={(e) => {
                     e.stopPropagation();
                     onSelect(skill);
                   }}
                 >
-                  <octahedronGeometry args={[0.085, 0]} />
+                  <octahedronGeometry args={[0.09, 0]} />
                   <meshStandardMaterial
                     color={isSel ? "#bef264" : skill.color}
                     emissive={isSel ? "#bef264" : skill.color}
-                    emissiveIntensity={1.8}
+                    emissiveIntensity={isSel ? 2.8 : 1.7}
                   />
                 </mesh>
 
                 {showLabels && (
-                  <Html center position={[0, 0.2, 0]} zIndexRange={[10, 0]}>
+                  <Html center position={[0, 0.22, 0]} zIndexRange={[10, 0]}>
                     <button
                       type="button"
                       onClick={() => onSelect(skill)}
-                      className={`cursor-pointer whitespace-nowrap rounded-full border px-2 py-0.5 font-mono text-[8.5px] sm:text-[9.5px] font-bold backdrop-blur transition-all ${
+                      className={`cursor-pointer whitespace-nowrap rounded-full border px-2 py-0.5 font-mono text-[8.5px] sm:text-[9.5px] font-bold backdrop-blur transition-all duration-200 ${
                         isSel
-                          ? "scale-110 border-[#bef264] bg-[#bef264] text-black shadow-[0_0_16px_rgba(190,242,100,0.75)]"
+                          ? "scale-125 border-[#bef264] bg-[#bef264] text-black shadow-[0_0_24px_rgba(190,242,100,0.9)]"
                           : "border-[#a855f7]/50 bg-[#080914]/90 text-[#e0f2fe] hover:border-[#bef264] hover:text-white"
                       }`}
                     >
@@ -593,19 +701,24 @@ function CyberOctopusModel({
       </group>
 
       {/* 4. 8 SWIMMING ROBOTIC ARMS WITH REMAINING 8 SKILL & LANGUAGE NODES */}
-      {ARM_ANGLES.map((angle, idx) => (
-        <OctopusArmWithSkill
-          key={idx}
-          angle={angle}
-          armSkill={armSkills[idx] ?? SKILLS[idx % SKILLS.length]}
-          isSelected={(armSkills[idx] ?? SKILLS[idx]).name === selected.name}
-          onSelect={onSelect}
-          showLabels={showLabels}
-          exploded={exploded}
-          turntable={turntable}
-          pointerRef={pointerRef}
-        />
-      ))}
+      {ARM_ANGLES.map((angle, idx) => {
+        const armSkill = armSkills[idx] ?? SKILLS[idx % SKILLS.length];
+        const isSel = armSkill.name === selected.name;
+        return (
+          <OctopusArmWithSkill
+            key={idx}
+            angle={angle}
+            armSkill={armSkill}
+            isSelected={isSel}
+            isSpotlighted={isSel}
+            onSelect={onSelect}
+            showLabels={showLabels}
+            turntable={turntable}
+            pointerRef={pointerRef}
+            swimThrust={swimThrustRef}
+          />
+        );
+      })}
 
       {/* 5. RISING UPWARD SWIM PROPULSION BUBBLES */}
       <PropulsionBubbles turntable={turntable} />
@@ -616,21 +729,23 @@ function CyberOctopusModel({
 export default function TechConstellation3D({
   selectedSkill,
   onSelectSkill,
+  autoSequence,
   exploded,
   showLabels,
   turntable,
   activePart,
   pointerRef,
-  scrollProgressRef,
+  onSequenceUpdate,
 }: {
   selectedSkill: SkillNode;
   onSelectSkill: (s: SkillNode) => void;
+  autoSequence: boolean;
   exploded: boolean;
   showLabels: boolean;
   turntable: boolean;
   activePart: string;
   pointerRef: React.MutableRefObject<{ x: number; y: number }>;
-  scrollProgressRef: React.MutableRefObject<number>;
+  onSequenceUpdate: (phase: string, nodeIdx: number | null) => void;
 }) {
   const dragOffsetRef = useRef({ x: 0, y: 0 });
   const lastDragRef = useRef<{ x: number; y: number } | null>(null);
@@ -659,7 +774,6 @@ export default function TechConstellation3D({
       }}
       className="relative h-[360px] sm:h-[440px] lg:h-[500px] w-full overflow-hidden touch-pan-y cursor-grab active:cursor-grabbing"
     >
-      {/* Subtle Cyber Polar Ring behind Swimming Octopus */}
       <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
         <div className="h-[260px] w-[260px] sm:h-[360px] sm:w-[360px] rounded-full border border-dashed border-[#a855f7]/30" />
       </div>
@@ -676,11 +790,12 @@ export default function TechConstellation3D({
           onSelect={onSelectSkill}
           pointerRef={pointerRef}
           dragOffsetRef={dragOffsetRef}
-          scrollProgressRef={scrollProgressRef}
-          exploded={exploded}
+          autoSequence={autoSequence}
+          manualBrainOpen={exploded}
           showLabels={showLabels}
           turntable={turntable}
           activePart={activePart}
+          onSequenceUpdate={onSequenceUpdate}
         />
       </Canvas>
     </div>
