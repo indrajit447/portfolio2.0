@@ -28,20 +28,25 @@ function getShortLabel(name: string) {
   return SHORT_LABELS[name] ?? name;
 }
 
+// 8 Flagship skills/languages mapped onto the 8 Octopus hands (indices in SKILLS)
+const ARM_SKILL_INDICES = [0, 1, 4, 12, 13, 8, 15, 14];
+// Remaining 8 skills/languages mapped onto the Open Brain Halo
+const BRAIN_SKILL_INDICES = [2, 3, 5, 6, 7, 9, 10, 11];
+
 // Choreography timeline durations (seconds)
-const T_CLOSED_END = 1.4;       // Phase 1: Brain closed
-const T_OPEN_ZOOM_END = 3.8;    // Phase 2: Brain opens & zooms in
-const T_CLOSE_OUT_END = 5.4;    // Phase 3: Brain closes & zooms out
-const NODE_STEP_SEC = 0.65;     // 0.65s per skill/language node
-const T_NODES_END = T_CLOSE_OUT_END + SKILLS.length * NODE_STEP_SEC; // ~15.8s
-const T_FLY_UP_END = T_NODES_END + 1.35; // Flies upwards off-screen
-const T_LOOP_TOTAL = T_FLY_UP_END + 1.45; // Swims back in from bottom -> loops
+const T_CLOSED_END = 1.3;        // Phase 1: Brain closed
+const T_OPEN_ZOOM_END = 3.6;     // Phase 2: Brain opens & zooms in
+const T_CLOSE_OUT_END = 4.9;     // Phase 3: Brain closes & zooms out
+const ARM_STEP_SEC = 1.45;       // 1.45s per hand: Zoom In -> Hold -> Zoom Out
+const T_HANDS_END = T_CLOSE_OUT_END + ARM_COUNT * ARM_STEP_SEC; // ~16.5s
+const T_FLY_UP_END = T_HANDS_END + 1.35; // Phase 5A: Flies upwards off-screen
+const T_LOOP_TOTAL = T_FLY_UP_END + 1.45; // Phase 5B: Swims back up from below -> loops
 
 function OctopusArmWithSkill({
   angle,
   armSkill,
   isSelected,
-  isSpotlighted,
+  handZoomWeight,
   onSelect,
   showLabels,
   turntable,
@@ -51,7 +56,7 @@ function OctopusArmWithSkill({
   angle: number;
   armSkill: SkillNode;
   isSelected: boolean;
-  isSpotlighted: boolean;
+  handZoomWeight: React.MutableRefObject<number>;
   onSelect: (s: SkillNode) => void;
   showLabels: boolean;
   turntable: boolean;
@@ -64,10 +69,11 @@ function OctopusArmWithSkill({
 
   useFrame((state) => {
     const t = state.clock.elapsedTime;
-    const swimSpeed = turntable ? 2.6 : 1.4;
+    const swimSpeed = turntable ? 2.5 : 1.4;
     const px = pointerRef.current.x;
     const py = pointerRef.current.y;
     const thrust = swimThrust.current;
+    const reachBoost = isSelected ? handZoomWeight.current * 0.42 : 0;
 
     const strokePhase = Math.sin(t * swimSpeed);
 
@@ -76,35 +82,34 @@ function OctopusArmWithSkill({
       if (!grp) continue;
       const p = i / (SEGMENT_COUNT - 1);
 
-      // When flying upward (thrust > 0), arms sweep tightly inward & trail downward like jet propulsion
-      const spreadFactor = 1.42 - thrust * 0.55 - strokePhase * 0.18;
+      const spreadFactor = 1.42 + reachBoost - thrust * 0.55 - strokePhase * 0.16;
       const dynamicSpread = baseRadius + p * spreadFactor;
-      const wave = Math.sin(t * swimSpeed - i * 0.5 + angle) * (0.07 + p * 0.13);
-      const curlUp = Math.pow(Math.max(0, p - 0.58), 1.5) * 0.72 * (1 - thrust * 0.85);
+      const wave = Math.sin(t * swimSpeed - i * 0.5 + angle) * (0.065 + p * 0.12);
+      const curlUp =
+        Math.pow(Math.max(0, p - 0.58), 1.5) * 0.72 * (1 - thrust * 0.85);
       const thrustDrop =
         -0.28 -
-        Math.sin(p * Math.PI * 0.72) * (0.75 + strokePhase * 0.16 + thrust * 0.75) +
+        Math.sin(p * Math.PI * 0.72) * (0.72 + strokePhase * 0.15 + thrust * 0.75) +
         curlUp +
-        wave * 0.3;
+        wave * 0.28 +
+        (isSelected ? handZoomWeight.current * p * 0.22 : 0);
 
-      const dragX = -px * p * 0.25;
-      const dragY = -py * p * 0.14;
+      const dragX = -px * p * 0.22;
+      const dragY = -py * p * 0.12;
 
-      const x = Math.cos(angle + wave * 0.26) * dynamicSpread + dragX;
-      const z = Math.sin(angle + wave * 0.26) * dynamicSpread;
+      const x = Math.cos(angle + wave * 0.24) * dynamicSpread + dragX;
+      const z = Math.sin(angle + wave * 0.24) * dynamicSpread;
       const y = thrustDrop + dragY;
 
       grp.position.set(x, y, z);
       grp.rotation.y = -angle;
-      grp.rotation.z = -0.45 - p * 0.7 + curlUp * 1.2 + wave * 0.32;
+      grp.rotation.z = -0.45 - p * 0.7 + curlUp * 1.2 + wave * 0.3;
 
       if (i === SEGMENT_COUNT - 1 && tipNodeRef.current) {
         tipNodeRef.current.position.set(x, y - 0.18, z);
       }
     }
   });
-
-  const highlighted = isSelected || isSpotlighted;
 
   return (
     <group>
@@ -130,9 +135,9 @@ function OctopusArmWithSkill({
             <mesh position={[0, 0.08, 0]}>
               <cylinderGeometry args={[0.072, 0.072, 0.028, 12]} />
               <meshStandardMaterial
-                color={highlighted || isTip ? "#bef264" : "#22d3ee"}
-                emissive={highlighted || isTip ? "#bef264" : "#22d3ee"}
-                emissiveIntensity={highlighted ? 2.4 : 1.1}
+                color={isSelected || isTip ? "#bef264" : "#22d3ee"}
+                emissive={isSelected || isTip ? "#bef264" : "#22d3ee"}
+                emissiveIntensity={isSelected ? 2.6 : 1.1}
               />
             </mesh>
             {i < SEGMENT_COUNT - 1 && (
@@ -152,7 +157,7 @@ function OctopusArmWithSkill({
       {/* Arm-Tip Skill / Language Telemetry Node */}
       <group ref={tipNodeRef}>
         <mesh
-          scale={isSpotlighted ? 1.65 : 1}
+          scale={isSelected ? 1.85 : 1}
           onClick={(e) => {
             e.stopPropagation();
             onSelect(armSkill);
@@ -160,9 +165,9 @@ function OctopusArmWithSkill({
         >
           <octahedronGeometry args={[0.095, 0]} />
           <meshStandardMaterial
-            color={highlighted ? "#bef264" : armSkill.color}
-            emissive={highlighted ? "#bef264" : armSkill.color}
-            emissiveIntensity={isSpotlighted ? 2.8 : 1.7}
+            color={isSelected ? "#bef264" : armSkill.color}
+            emissive={isSelected ? "#bef264" : armSkill.color}
+            emissiveIntensity={isSelected ? 3.0 : 1.7}
           />
         </mesh>
 
@@ -172,10 +177,8 @@ function OctopusArmWithSkill({
               type="button"
               onClick={() => onSelect(armSkill)}
               className={`cursor-pointer whitespace-nowrap rounded-full border px-2 py-0.5 font-mono text-[8.5px] sm:text-[9.5px] font-bold backdrop-blur transition-all duration-200 ${
-                isSpotlighted
-                  ? "scale-125 border-[#bef264] bg-[#bef264] text-black shadow-[0_0_24px_rgba(190,242,100,0.9)]"
-                  : isSelected
-                  ? "scale-110 border-[#22d3ee] bg-[#22d3ee] text-black"
+                isSelected
+                  ? "scale-125 border-[#bef264] bg-[#bef264] text-black shadow-[0_0_24px_rgba(190,242,100,0.95)]"
                   : "border-white/20 bg-[#070812]/85 text-slate-200 hover:border-[#22d3ee] hover:text-white"
               }`}
             >
@@ -267,6 +270,7 @@ function CyberOctopusModel({
   const collarGearRef = useRef<THREE.Mesh>(null);
 
   const swimThrustRef = useRef(0);
+  const handZoomWeightRef = useRef(0);
   const seqTimeRef = useRef(0);
   const lastReportedPhaseRef = useRef("");
   const lastReportedNodeRef = useRef<number | null>(null);
@@ -275,8 +279,8 @@ function CyberOctopusModel({
   const isCompact = viewport.width < 4.5;
   const baseScale = isCompact ? 0.65 : 0.85;
 
-  const brainSkills = useMemo(() => SKILLS.slice(0, 8), []);
-  const armSkills = useMemo(() => SKILLS.slice(8, 16), []);
+  const brainSkills = useMemo(() => BRAIN_SKILL_INDICES.map((i) => SKILLS[i]), []);
+  const armSkills = useMemo(() => ARM_SKILL_INDICES.map((i) => SKILLS[i]), []);
 
   const gearTeeth = useMemo(
     () => Array.from({ length: 12 }, (_, i) => (i / 12) * Math.PI * 2),
@@ -290,76 +294,89 @@ function CyberOctopusModel({
 
     let targetOpen = manualBrainOpen ? 1 : 0;
     let targetZoom = 1;
+    let targetPosX = 0;
     let targetPosY = 0;
     let targetRotYOffset = 0;
     let phaseLabel = "MANUAL";
-    let spotlightIdx: number | null = null;
+    let spotlightSkillIdx: number | null = null;
+    let handZoom = 0;
 
     if (autoSequence) {
       seqTimeRef.current = (seqTimeRef.current + delta) % T_LOOP_TOTAL;
       const st = seqTimeRef.current;
 
       if (st < T_CLOSED_END) {
-        // PHASE 1: Brain closed, steady hover
+        // PHASE 1: Brain closed
         targetOpen = 0;
         targetZoom = 1.0;
         targetPosY = Math.sin(t * 1.8) * 0.08;
         swimThrustRef.current = 0;
         phaseLabel = "PHASE 01 // BRAIN SEALED";
-        spotlightIdx = null;
+        spotlightSkillIdx = null;
       } else if (st < T_OPEN_ZOOM_END) {
-        // PHASE 2: Brain opens & zooms in close on the neural core
+        // PHASE 2: Brain opens & zooms in
         targetOpen = 1;
-        targetZoom = isCompact ? 1.38 : 1.54;
-        targetPosY = -0.58; // shift octopus down so open brain sits dead-center!
+        targetZoom = isCompact ? 1.42 : 1.56;
+        targetPosY = -0.58;
         swimThrustRef.current = 0;
-        phaseLabel = "PHASE 02 // BRAIN OPEN & ZOOM";
-        spotlightIdx = null;
+        phaseLabel = "PHASE 02 // BRAIN OPEN & ZOOM IN";
+        spotlightSkillIdx = null;
       } else if (st < T_CLOSE_OUT_END) {
-        // PHASE 3: Brain powers down, closes & zooms back out
+        // PHASE 3: Brain closes & zooms out
         targetOpen = 0;
         targetZoom = 1.0;
         targetPosY = 0;
         swimThrustRef.current = 0;
-        phaseLabel = "PHASE 03 // SEAL & ZOOM OUT";
-        spotlightIdx = null;
-      } else if (st < T_NODES_END) {
-        // PHASE 4: Show & zoom in on each skill & language node one by one!
-        const nodeIdx = Math.min(
-          SKILLS.length - 1,
-          Math.floor((st - T_CLOSE_OUT_END) / NODE_STEP_SEC)
-        );
-        spotlightIdx = nodeIdx;
-        // Keep brain slightly cracked / glowing if scanning Brain Halo nodes (0..7)
-        targetOpen = nodeIdx < 8 ? 0.68 : 0.2;
-        targetZoom = isCompact ? 1.18 : 1.28;
-        targetPosY = nodeIdx < 8 ? -0.35 : 0.12;
-        swimThrustRef.current = 0.1;
+        phaseLabel = "PHASE 03 // BRAIN SEAL & ZOOM OUT";
+        spotlightSkillIdx = null;
+      } else if (st < T_HANDS_END) {
+        // PHASE 4: Each of the 8 Octopus Hands zooms in -> holds -> zooms out one by one!
+        const elapsedHands = st - T_CLOSE_OUT_END;
+        const armIdx = Math.min(ARM_COUNT - 1, Math.floor(elapsedHands / ARM_STEP_SEC));
+        const u = (elapsedHands % ARM_STEP_SEC) / ARM_STEP_SEC; // 0..1 inside this hand
 
-        // Rotate octopus smoothly so the current node faces front (+Z)
-        if (nodeIdx < 8) {
-          const angle = (nodeIdx / 8) * Math.PI * 2;
-          targetRotYOffset = -angle + Math.PI * 0.5;
+        // Smooth Zoom In (0..0.32), Hold Zoomed (0.32..0.72), Zoom Out (0.72..1.0)
+        if (u < 0.32) {
+          const k = u / 0.32;
+          handZoom = k * k * (3 - 2 * k);
+        } else if (u < 0.72) {
+          handZoom = 1;
         } else {
-          const armIdx = nodeIdx - 8;
-          const angle = (armIdx / 8) * Math.PI * 2;
-          targetRotYOffset = -angle + Math.PI * 0.5;
+          const k = (1 - u) / 0.28;
+          handZoom = k * k * (3 - 2 * k);
         }
 
-        phaseLabel = `PHASE 04 // NODE ${String(nodeIdx + 1).padStart(2, "0")}/${SKILLS.length}: ${SKILLS[
-          nodeIdx
-        ].name.toUpperCase()}`;
+        const skillIndex = ARM_SKILL_INDICES[armIdx];
+        spotlightSkillIdx = skillIndex;
+
+        // Rotate the octopus so this exact arm points forward toward +Z camera!
+        // Local arm position is (cos(angle), y, sin(angle)); rotating around Y by (PI/2 - angle) puts it at (0, y, +r)
+        const armAngle = ARM_ANGLES[armIdx];
+        targetRotYOffset = Math.PI * 0.5 - armAngle;
+
+        targetOpen = 0;
+        const zoomMax = isCompact ? 1.52 : 1.72;
+        targetZoom = 1.0 + handZoom * (zoomMax - 1.0);
+        // Lift octopus slightly during hand zoom so the zoomed arm-tip sits dead-center
+        targetPosY = handZoom * 0.82;
+        targetPosX = 0;
+        swimThrustRef.current = 0;
+
+        const zoomState = u < 0.68 ? "ZOOM IN" : "ZOOM OUT";
+        phaseLabel = `HAND 0${armIdx + 1}/0${ARM_COUNT} · ${SKILLS[
+          skillIndex
+        ].name.toUpperCase()} (${zoomState})`;
       } else if (st < T_FLY_UP_END) {
-        // PHASE 5A: Octopus fires jets & flies upwards off screen!
-        const p = (st - T_NODES_END) / (T_FLY_UP_END - T_NODES_END);
+        // PHASE 5A: Octopus rockets upwards off-screen!
+        const p = (st - T_HANDS_END) / (T_FLY_UP_END - T_HANDS_END);
         targetOpen = 0;
         targetZoom = 1.0;
         targetPosY = Math.pow(p, 1.8) * 6.4;
         swimThrustRef.current = 1;
-        phaseLabel = "PHASE 05 // LAUNCHING UPWARDS";
-        spotlightIdx = null;
+        phaseLabel = "PHASE 05 // SWIMMING UPWARDS";
+        spotlightSkillIdx = null;
       } else {
-        // PHASE 5B: Swims back up smoothly from bottom to center!
+        // PHASE 5B: Swims smoothly back up from the bottom!
         const p = (st - T_FLY_UP_END) / (T_LOOP_TOTAL - T_FLY_UP_END);
         const eased = 1 - Math.pow(1 - p, 3);
         targetOpen = 0;
@@ -367,18 +384,19 @@ function CyberOctopusModel({
         targetPosY = -6.2 * (1 - eased);
         swimThrustRef.current = 0.75 * (1 - eased);
         phaseLabel = "PHASE 06 // RETURNING FROM DEEP";
-        spotlightIdx = null;
+        spotlightSkillIdx = null;
       }
     }
 
-    // Notify parent HUD only when phase or active node changes
+    handZoomWeightRef.current = handZoom;
+
     if (
       lastReportedPhaseRef.current !== phaseLabel ||
-      lastReportedNodeRef.current !== spotlightIdx
+      lastReportedNodeRef.current !== spotlightSkillIdx
     ) {
       lastReportedPhaseRef.current = phaseLabel;
-      lastReportedNodeRef.current = spotlightIdx;
-      onSequenceUpdate(phaseLabel, spotlightIdx);
+      lastReportedNodeRef.current = spotlightSkillIdx;
+      onSequenceUpdate(phaseLabel, spotlightSkillIdx);
     }
 
     if (rootRef.current) {
@@ -386,36 +404,40 @@ function CyberOctopusModel({
       const nextScale = THREE.MathUtils.lerp(
         rootRef.current.scale.x,
         targetScale,
-        0.08
+        0.1
       );
       rootRef.current.scale.setScalar(nextScale);
 
-      const autoSpin = turntable && spotlightIdx === null ? t * 0.22 : 0;
+      const autoSpin = turntable && spotlightSkillIdx === null ? t * 0.2 : 0;
+      const cursorInfluence = spotlightSkillIdx !== null ? 0.25 : 0.85;
       const targetRotY =
-        autoSpin + targetRotYOffset + px * 0.9 + dragOffsetRef.current.x;
-      const targetRotX = 0.14 - py * 0.45 + dragOffsetRef.current.y;
-      const targetRotZ = -px * 0.12;
+        autoSpin + targetRotYOffset + px * cursorInfluence + dragOffsetRef.current.x;
+      const targetRotX =
+        (spotlightSkillIdx !== null ? 0.28 : 0.14) -
+        py * 0.4 +
+        dragOffsetRef.current.y;
+      const targetRotZ = -px * 0.1;
 
       rootRef.current.position.x = THREE.MathUtils.lerp(
         rootRef.current.position.x,
-        px * (isCompact ? 0.14 : 0.32),
-        0.08
+        targetPosX + px * (isCompact ? 0.12 : 0.26),
+        0.09
       );
       rootRef.current.position.y = THREE.MathUtils.lerp(
         rootRef.current.position.y,
-        py * (isCompact ? 0.1 : 0.18) + targetPosY,
-        0.1
+        py * (isCompact ? 0.08 : 0.16) + targetPosY,
+        0.11
       );
 
       rootRef.current.rotation.y = THREE.MathUtils.lerp(
         rootRef.current.rotation.y,
         targetRotY,
-        0.085
+        0.1
       );
       rootRef.current.rotation.x = THREE.MathUtils.lerp(
         rootRef.current.rotation.x,
         THREE.MathUtils.clamp(targetRotX, -0.65, 0.75),
-        0.085
+        0.09
       );
       rootRef.current.rotation.z = THREE.MathUtils.lerp(
         rootRef.current.rotation.z,
@@ -433,49 +455,48 @@ function CyberOctopusModel({
       leftDomeRef.current.rotation.z = THREE.MathUtils.lerp(
         leftDomeRef.current.rotation.z,
         openAngle,
-        0.09
+        0.1
       );
       leftDomeRef.current.position.x = THREE.MathUtils.lerp(
         leftDomeRef.current.position.x,
         -openSlide,
-        0.09
+        0.1
       );
       leftDomeRef.current.position.y = THREE.MathUtils.lerp(
         leftDomeRef.current.position.y,
         openLift,
-        0.09
+        0.1
       );
 
       rightDomeRef.current.rotation.z = THREE.MathUtils.lerp(
         rightDomeRef.current.rotation.z,
         -openAngle,
-        0.09
+        0.1
       );
       rightDomeRef.current.position.x = THREE.MathUtils.lerp(
         rightDomeRef.current.position.x,
         openSlide,
-        0.09
+        0.1
       );
       rightDomeRef.current.position.y = THREE.MathUtils.lerp(
         rightDomeRef.current.position.y,
         openLift,
-        0.09
+        0.1
       );
     }
 
-    // Neural Brain rises out when open, retracts completely inside skull when closed
     if (brainGroupRef.current) {
       const brainRiseY = 0.52 + targetOpen * 0.84;
       const brainScale = 0.32 + targetOpen * 0.82;
       brainGroupRef.current.position.y = THREE.MathUtils.lerp(
         brainGroupRef.current.position.y,
         brainRiseY,
-        0.09
+        0.1
       );
       const nextBrainScale = THREE.MathUtils.lerp(
         brainGroupRef.current.scale.x,
         brainScale,
-        0.09
+        0.1
       );
       brainGroupRef.current.scale.setScalar(nextBrainScale);
     }
@@ -491,11 +512,11 @@ function CyberOctopusModel({
     }
 
     if (brainHaloNodesRef.current) {
-      const haloSpread = 0.25 + Math.max(targetOpen, spotlightIdx !== null ? 0.8 : 0) * 0.85;
+      const haloSpread = 0.25 + targetOpen * 0.85;
       const hs = THREE.MathUtils.lerp(
         brainHaloNodesRef.current.scale.x,
         haloSpread,
-        0.09
+        0.1
       );
       brainHaloNodesRef.current.scale.setScalar(hs);
     }
@@ -579,7 +600,7 @@ function CyberOctopusModel({
         </group>
       </group>
 
-      {/* 2. AUTOMATICALLY RISING 3D NEURAL BRAIN + 8 SKILL/LANGUAGE HALO NODES */}
+      {/* 2. AUTOMATICALLY RISING 3D NEURAL BRAIN + 8 BRAIN HALO NODES */}
       <group ref={brainGroupRef} position={[0, 0.52, 0]}>
         <mesh position={[-0.14, 0, 0]} scale={[0.88, 0.82, 1.1]}>
           <icosahedronGeometry args={[0.26, 2]} />
@@ -618,7 +639,6 @@ function CyberOctopusModel({
           />
         </mesh>
 
-        {/* 8 Skill & Language Nodes around Brain */}
         <group ref={brainHaloNodesRef}>
           {brainSkills.map((skill, idx) => {
             const a = (idx / brainSkills.length) * Math.PI * 2;
@@ -630,17 +650,17 @@ function CyberOctopusModel({
             return (
               <group key={skill.name} position={pos}>
                 <mesh
-                  scale={isSel ? 1.65 : 1}
+                  scale={isSel ? 1.5 : 1}
                   onClick={(e) => {
                     e.stopPropagation();
                     onSelect(skill);
                   }}
                 >
-                  <octahedronGeometry args={[0.09, 0]} />
+                  <octahedronGeometry args={[0.085, 0]} />
                   <meshStandardMaterial
                     color={isSel ? "#bef264" : skill.color}
                     emissive={isSel ? "#bef264" : skill.color}
-                    emissiveIntensity={isSel ? 2.8 : 1.7}
+                    emissiveIntensity={isSel ? 2.6 : 1.6}
                   />
                 </mesh>
 
@@ -651,7 +671,7 @@ function CyberOctopusModel({
                       onClick={() => onSelect(skill)}
                       className={`cursor-pointer whitespace-nowrap rounded-full border px-2 py-0.5 font-mono text-[8.5px] sm:text-[9.5px] font-bold backdrop-blur transition-all duration-200 ${
                         isSel
-                          ? "scale-125 border-[#bef264] bg-[#bef264] text-black shadow-[0_0_24px_rgba(190,242,100,0.9)]"
+                          ? "scale-115 border-[#bef264] bg-[#bef264] text-black shadow-[0_0_20px_rgba(190,242,100,0.85)]"
                           : "border-[#a855f7]/50 bg-[#080914]/90 text-[#e0f2fe] hover:border-[#bef264] hover:text-white"
                       }`}
                     >
@@ -700,7 +720,7 @@ function CyberOctopusModel({
         </group>
       </group>
 
-      {/* 4. 8 SWIMMING ROBOTIC ARMS WITH REMAINING 8 SKILL & LANGUAGE NODES */}
+      {/* 4. 8 SWIMMING ROBOTIC ARMS WITH INDIVIDUAL HAND ZOOM-IN / ZOOM-OUT */}
       {ARM_ANGLES.map((angle, idx) => {
         const armSkill = armSkills[idx] ?? SKILLS[idx % SKILLS.length];
         const isSel = armSkill.name === selected.name;
@@ -710,7 +730,7 @@ function CyberOctopusModel({
             angle={angle}
             armSkill={armSkill}
             isSelected={isSel}
-            isSpotlighted={isSel}
+            handZoomWeight={handZoomWeightRef}
             onSelect={onSelect}
             showLabels={showLabels}
             turntable={turntable}
