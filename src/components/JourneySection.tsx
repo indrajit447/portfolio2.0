@@ -392,8 +392,8 @@ export default function JourneySection() {
     activeItem.category === "EXPERIENCE"
       ? Briefcase
       : activeItem.category === "DEGREE"
-      ? GraduationCap
-      : ShieldCheck;
+        ? GraduationCap
+        : ShieldCheck;
 
   return (
     <section
@@ -466,10 +466,10 @@ export default function JourneySection() {
                 cursorRingRef.current.style.opacity = "0";
               }
             }}
-            className="relative min-h-[450px] sm:min-h-[500px] w-full overflow-hidden rounded-[28px] sm:rounded-[34px] border border-white/12 bg-[#050814] shadow-[0_30px_100px_rgba(34,211,238,0.14)] touch-pan-y select-none cursor-crosshair"
+            className="relative flex h-[540px] sm:h-[465px] lg:h-[450px] w-full flex-col justify-between overflow-hidden rounded-[28px] sm:rounded-[34px] border border-white/12 bg-[#050814] shadow-[0_30px_100px_rgba(34,211,238,0.14)] touch-pan-y select-none cursor-crosshair"
           >
             {/* Top Abyssal HUD Controls */}
-            <div className="pointer-events-none relative z-30 flex flex-wrap items-center justify-between gap-2 px-4 pt-4 sm:px-7 sm:pt-6">
+            <div className="pointer-events-none relative z-30 flex shrink-0 flex-wrap items-center justify-between gap-2 px-4 pt-3.5 sm:px-7 sm:pt-5">
               <div className="flex items-center gap-2 rounded-full border border-[#22d3ee]/30 bg-[#050918]/85 px-3 py-1.5 font-mono text-[10px] sm:text-[11px] text-slate-200 backdrop-blur-md">
                 <Droplets className="h-3.5 w-3.5 text-[#22d3ee]" />
                 <span>
@@ -483,11 +483,10 @@ export default function JourneySection() {
                 <button
                   type="button"
                   onClick={() => setRevealAll((prev) => !prev)}
-                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 font-mono text-[10px] sm:text-[10.5px] font-bold backdrop-blur-md transition ${
-                    revealAll
-                      ? "border-[#bef264] bg-[#bef264] text-black shadow-[0_0_20px_rgba(190,242,100,0.4)]"
-                      : "border-white/15 bg-black/75 text-[#bef264] hover:border-[#bef264]"
-                  }`}
+                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 font-mono text-[10px] sm:text-[10.5px] font-bold backdrop-blur-md transition ${revealAll
+                    ? "border-[#bef264] bg-[#bef264] text-black shadow-[0_0_20px_rgba(190,242,100,0.4)]"
+                    : "border-white/15 bg-black/75 text-[#bef264] hover:border-[#bef264]"
+                    }`}
                 >
                   <Eye className="h-3 w-3" />
                   <span>{revealAll ? "BRUSH MODE" : "REVEAL ALL"}</span>
@@ -505,14 +504,14 @@ export default function JourneySection() {
             </div>
 
             {/* ALIGNED SPECIMEN CONTAINER (1:1 pixel-exact overlap between Engraved Blueprint & Ink Reveal Layer) */}
-            <div className="relative">
+            <div className="relative flex-1 min-h-0 overflow-hidden">
               {/* BASE LAYER: Engraved Deep-Sea Blueprint & Etched Wireframe Specimen */}
-              <div className="relative z-10 px-5 py-6 sm:px-10 sm:py-8">
+              <div className="relative z-10 flex h-full flex-col justify-center px-5 py-4 sm:px-10 sm:py-5">
                 {/* Background Engraved Nautilus & Sonar Compass Artwork */}
                 <svg
                   aria-hidden="true"
                   viewBox="0 0 800 440"
-                  className="pointer-events-none absolute right-[-6%] top-1/2 h-[360px] w-[560px] -translate-y-1/2 opacity-20"
+                  className="pointer-events-none absolute right-[-6%] top-1/2 h-[320px] w-[520px] -translate-y-1/2 opacity-20"
                 >
                   <g fill="none" stroke="#38bdf8" strokeWidth="0.8">
                     <circle cx="540" cy="220" r="190" strokeDasharray="4 6" />
@@ -562,14 +561,14 @@ export default function JourneySection() {
                       </span>
                     </div>
 
-                    <h3 className="mt-4 font-[family-name:var(--font-syne)] text-2xl sm:text-4xl font-extrabold tracking-tight text-transparent [-webkit-text-stroke:1px_rgba(148,163,184,0.45)]">
+                    <h3 className="mt-2.5 font-[family-name:var(--font-syne)] text-xl sm:text-3xl font-extrabold tracking-tight text-transparent [-webkit-text-stroke:1px_rgba(148,163,184,0.45)]">
                       {activeItem.title}
                     </h3>
-                    <div className="mt-1.5 font-mono text-sm sm:text-base font-bold text-[#38bdf8]/50">
+                    <div className="mt-1 font-mono text-xs sm:text-base font-bold text-[#38bdf8]/50">
                       {activeItem.org}
                     </div>
 
-                    <div className="mt-3 flex flex-wrap gap-4 font-mono text-[11px] text-slate-500">
+                    <div className="mt-2 flex flex-wrap gap-3 sm:gap-4 font-mono text-[10.5px] sm:text-[11px] text-slate-500">
                       <span className="flex items-center gap-1.5">
                         <Calendar className="h-3.5 w-3.5 text-slate-600" />
                         {activeItem.duration}
@@ -580,27 +579,27 @@ export default function JourneySection() {
                       </span>
                     </div>
 
-                    <p className="mt-4 text-xs sm:text-sm leading-relaxed text-slate-500">
+                    <p className="mt-2.5 text-xs sm:text-sm leading-relaxed text-slate-500">
                       {activeItem.summary}
                     </p>
 
-                    <ul className="mt-4 space-y-2">
+                    <ul className="mt-2.5 space-y-1.5">
                       {activeItem.bullets.map((b) => (
                         <li
                           key={b}
-                          className="flex items-start gap-2.5 text-xs sm:text-sm text-slate-500/85"
+                          className="flex items-start gap-2.5 text-xs sm:text-[13px] text-slate-500/85"
                         >
-                          <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full border border-slate-600" />
+                          <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full border border-slate-600" />
                           <span>{b}</span>
                         </li>
                       ))}
                     </ul>
 
-                    <div className="mt-6 flex flex-wrap items-center gap-2">
+                    <div className="mt-4 flex flex-wrap items-center gap-1.5 sm:gap-2">
                       {activeItem.tags.map((t) => (
                         <span
                           key={t}
-                          className="rounded-md border border-white/10 px-2.5 py-1 font-mono text-[10px] text-slate-500"
+                          className="rounded-md border border-white/10 px-2.5 py-0.5 font-mono text-[10px] text-slate-500"
                         >
                           {t}
                         </span>
@@ -613,13 +612,13 @@ export default function JourneySection() {
               {/* TOP INK-REVEALED LAYER (1:1 aligned over Engraved Blueprint, masked by ink pools) */}
               <div
                 ref={revealLayerRef}
-                className="pointer-events-none absolute inset-0 z-20 bg-[radial-gradient(circle_at_75%_35%,rgba(168,85,247,0.22)_0%,rgba(14,22,48,0.96)_48%,#070918_100%)] px-5 py-6 sm:px-10 sm:py-8"
+                className="pointer-events-none absolute inset-0 z-20 flex h-full flex-col justify-center bg-[radial-gradient(circle_at_75%_35%,rgba(168,85,247,0.22)_0%,rgba(14,22,48,0.96)_48%,#070918_100%)] px-5 py-4 sm:px-10 sm:py-5"
               >
                 {/* Luminous Full-Color Sea Compass & Neural Rings inside Ink Reveal */}
                 <svg
                   aria-hidden="true"
                   viewBox="0 0 800 440"
-                  className="pointer-events-none absolute right-[-6%] top-1/2 h-[360px] w-[560px] -translate-y-1/2 opacity-65"
+                  className="pointer-events-none absolute right-[-6%] top-1/2 h-[320px] w-[520px] -translate-y-1/2 opacity-65"
                 >
                   <defs>
                     <linearGradient id="inkSpiralGrad" x1="0" y1="0" x2="1" y2="1">
@@ -669,17 +668,17 @@ export default function JourneySection() {
                     </span>
                   </div>
 
-                  <h3 className="mt-4 font-[family-name:var(--font-syne)] text-2xl sm:text-4xl font-extrabold tracking-tight text-white">
+                  <h3 className="mt-2.5 font-[family-name:var(--font-syne)] text-xl sm:text-3xl font-extrabold tracking-tight text-white">
                     {activeItem.title}
                   </h3>
                   <div
-                    className="mt-1.5 font-mono text-sm sm:text-base font-bold"
+                    className="mt-1 font-mono text-xs sm:text-base font-bold"
                     style={{ color: activeItem.accent }}
                   >
                     {activeItem.org}
                   </div>
 
-                  <div className="mt-3 flex flex-wrap gap-4 font-mono text-[11px] text-slate-300">
+                  <div className="mt-2 flex flex-wrap gap-3 sm:gap-4 font-mono text-[10.5px] sm:text-[11px] text-slate-300">
                     <span className="flex items-center gap-1.5">
                       <Calendar className="h-3.5 w-3.5 text-[#22d3ee]" />
                       {activeItem.duration}
@@ -690,18 +689,18 @@ export default function JourneySection() {
                     </span>
                   </div>
 
-                  <p className="mt-4 text-xs sm:text-sm leading-relaxed text-slate-200">
+                  <p className="mt-2.5 text-xs sm:text-sm leading-relaxed text-slate-200">
                     {activeItem.summary}
                   </p>
 
-                  <ul className="mt-4 space-y-2">
+                  <ul className="mt-2.5 space-y-1.5">
                     {activeItem.bullets.map((b) => (
                       <li
                         key={b}
-                        className="flex items-start gap-2.5 text-xs sm:text-sm text-slate-100"
+                        className="flex items-start gap-2.5 text-xs sm:text-[13px] text-slate-100"
                       >
                         <span
-                          className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full shadow-[0_0_8px_currentColor]"
+                          className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full shadow-[0_0_8px_currentColor]"
                           style={{ backgroundColor: activeItem.accent }}
                         />
                         <span>{b}</span>
@@ -709,11 +708,11 @@ export default function JourneySection() {
                     ))}
                   </ul>
 
-                  <div className="mt-6 flex flex-wrap items-center gap-2">
+                  <div className="mt-4 flex flex-wrap items-center gap-1.5 sm:gap-2">
                     {activeItem.tags.map((t) => (
                       <span
                         key={t}
-                        className="rounded-md border border-[#22d3ee]/35 bg-[#0e172c]/90 px-2.5 py-1 font-mono text-[10px] font-semibold text-[#e0f2fe]"
+                        className="rounded-md border border-[#22d3ee]/35 bg-[#0e172c]/90 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[#e0f2fe]"
                       >
                         {t}
                       </span>
@@ -737,7 +736,7 @@ export default function JourneySection() {
             />
 
             {/* Bottom Navigation & Ink Telemetry Strip */}
-            <div className="relative z-30 mt-2 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 bg-[#050712]/80 px-5 py-3.5 sm:px-7 backdrop-blur-md">
+            <div className="relative z-30 flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-white/10 bg-[#050712]/80 px-5 py-3 sm:px-7 backdrop-blur-md">
               <div className="flex items-center gap-2 font-mono text-[10px] text-slate-300">
                 <Sparkles className="h-3.5 w-3.5 text-[#bef264]" />
                 <span>
@@ -752,7 +751,7 @@ export default function JourneySection() {
                   onClick={() =>
                     selectMilestone(
                       (activeIndex - 1 + JOURNEY_ITEMS.length) %
-                        JOURNEY_ITEMS.length
+                      JOURNEY_ITEMS.length
                     )
                   }
                   aria-label="Previous milestone"
@@ -788,11 +787,10 @@ export default function JourneySection() {
                 key={item.id}
                 type="button"
                 onClick={() => selectMilestone(idx)}
-                className={`group shrink-0 w-48 lg:w-auto cursor-pointer rounded-2xl border p-3.5 text-left transition ${
-                  selected
-                    ? "border-[#bef264] bg-[#121222] shadow-[0_0_25px_rgba(190,242,100,0.2)]"
-                    : "border-white/10 bg-[#0c0c16] hover:border-white/25 hover:bg-white/[0.04]"
-                }`}
+                className={`group shrink-0 w-48 lg:w-auto cursor-pointer rounded-2xl border p-3.5 text-left transition ${selected
+                  ? "border-[#bef264] bg-[#121222] shadow-[0_0_25px_rgba(190,242,100,0.2)]"
+                  : "border-white/10 bg-[#0c0c16] hover:border-white/25 hover:bg-white/[0.04]"
+                  }`}
               >
                 <div className="flex items-center justify-between gap-1 font-mono text-[9px] uppercase">
                   <span style={{ color: item.accent }}>{item.category}</span>
