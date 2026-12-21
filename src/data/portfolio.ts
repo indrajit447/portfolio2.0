@@ -38,7 +38,7 @@ export const PROFILE = {
   name: "Indrajit Naskar",
   handle: "@indrajit447",
   shortName: "INDRAJIT",
-  status: "ONLINE · COOKING",
+  status: "AVAILABLE · FULL-STACK SWE",
   role: "Full-Stack Developer & AI Systems Builder",
   subRole: "MERN · Next.js · Three.js · SEO Architect",
   company: "Zycon Infotech Private Limited",
