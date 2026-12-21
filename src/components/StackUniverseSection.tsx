@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
-import { motion } from "framer-motion";
+import { motion, useScroll, useMotionValueEvent } from "framer-motion";
 import { Pause, Play } from "lucide-react";
 import { SKILLS, SkillNode } from "@/data/portfolio";
 import { ScrollLayer } from "@/components/MotionLayer";
@@ -23,6 +23,16 @@ const ASSEMBLIES = [
 export default function StackUniverseSection() {
   const sectionRef = useRef<HTMLElement>(null);
   const pointerRef = useRef({ x: 0, y: 0 });
+  const scrollProgressRef = useRef(0);
+
+  const { scrollYProgress } = useScroll({
+    target: sectionRef,
+    offset: ["start end", "end start"],
+  });
+
+  useMotionValueEvent(scrollYProgress, "change", (val) => {
+    scrollProgressRef.current = val;
+  });
 
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [activeAssembly, setActiveAssembly] =
@@ -311,11 +321,16 @@ export default function StackUniverseSection() {
 
                 <TechConstellation3D
                   selectedSkill={selectedSkill}
+                  onSelectSkill={(skill) => {
+                    const idx = SKILLS.findIndex((s) => s.name === skill.name);
+                    if (idx !== -1) setSelectedIndex(idx);
+                  }}
                   exploded={exploded}
                   showLabels={showLabels}
                   turntable={turntable}
                   activePart={activeAssembly}
                   pointerRef={pointerRef}
+                  scrollProgressRef={scrollProgressRef}
                 />
 
                 <div className="relative z-10 flex items-end justify-between px-4 pb-3">
@@ -422,7 +437,7 @@ export default function StackUniverseSection() {
                           : "border-white/10 bg-white/[0.03] text-slate-300"
                       }`}
                     >
-                      EXPLODED
+                      BRAIN OPEN
                     </button>
                     <button
                       type="button"
