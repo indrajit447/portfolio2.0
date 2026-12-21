@@ -28,6 +28,12 @@ function getShortLabel(name: string) {
   return SHORT_LABELS[name] ?? name;
 }
 
+function lerpAngle(current: number, target: number, alpha: number) {
+  const twoPi = Math.PI * 2;
+  const diff = ((((target - current) % twoPi) + Math.PI * 3) % twoPi) - Math.PI;
+  return current + diff * alpha;
+}
+
 // 8 Flagship skills/languages mapped onto the 8 Octopus hands (indices in SKILLS)
 const ARM_SKILL_INDICES = [0, 1, 4, 12, 13, 8, 15, 14];
 // Remaining 8 skills/languages mapped onto the Open Brain Halo
@@ -73,7 +79,8 @@ function OctopusArmWithSkill({
     const px = pointerRef.current.x;
     const py = pointerRef.current.y;
     const thrust = swimThrust.current;
-    const reachBoost = isSelected ? handZoomWeight.current * 0.42 : 0;
+    const zoom = isSelected ? handZoomWeight.current : 0;
+    const reachBoost = zoom * 0.18;
 
     const strokePhase = Math.sin(t * swimSpeed);
 
@@ -82,17 +89,17 @@ function OctopusArmWithSkill({
       if (!grp) continue;
       const p = i / (SEGMENT_COUNT - 1);
 
-      const spreadFactor = 1.42 + reachBoost - thrust * 0.55 - strokePhase * 0.16;
+      const spreadFactor = 1.38 + reachBoost - thrust * 0.55 - strokePhase * 0.14;
       const dynamicSpread = baseRadius + p * spreadFactor;
-      const wave = Math.sin(t * swimSpeed - i * 0.5 + angle) * (0.065 + p * 0.12);
+      const wave = Math.sin(t * swimSpeed - i * 0.5 + angle) * (0.065 + p * 0.11) * (1 - zoom * 0.65);
       const curlUp =
         Math.pow(Math.max(0, p - 0.58), 1.5) * 0.72 * (1 - thrust * 0.85);
       const thrustDrop =
         -0.28 -
-        Math.sin(p * Math.PI * 0.72) * (0.72 + strokePhase * 0.15 + thrust * 0.75) +
+        Math.sin(p * Math.PI * 0.72) * (0.68 + strokePhase * 0.14 + thrust * 0.75) +
         curlUp +
         wave * 0.28 +
-        (isSelected ? handZoomWeight.current * p * 0.22 : 0);
+        zoom * p * 0.44;
 
       const dragX = -px * p * 0.22;
       const dragY = -py * p * 0.12;
@@ -106,7 +113,7 @@ function OctopusArmWithSkill({
       grp.rotation.z = -0.45 - p * 0.7 + curlUp * 1.2 + wave * 0.3;
 
       if (i === SEGMENT_COUNT - 1 && tipNodeRef.current) {
-        tipNodeRef.current.position.set(x, y - 0.18, z);
+        tipNodeRef.current.position.set(x, y - 0.14 + zoom * 0.08, z);
       }
     }
   });
@@ -172,17 +179,31 @@ function OctopusArmWithSkill({
         </mesh>
 
         {showLabels && (
-          <Html center position={[0, -0.22, 0]} zIndexRange={[10, 0]}>
+          <Html
+            center
+            position={[0, isSelected ? 0.28 : -0.2, 0]}
+            zIndexRange={isSelected ? [60, 0] : [10, 0]}
+          >
             <button
               type="button"
               onClick={() => onSelect(armSkill)}
-              className={`cursor-pointer whitespace-nowrap rounded-full border px-2 py-0.5 font-mono text-[8.5px] sm:text-[9.5px] font-bold backdrop-blur transition-all duration-200 ${
+              className={`cursor-pointer whitespace-nowrap rounded-full border transition-all duration-200 font-mono font-bold backdrop-blur-md ${
                 isSelected
-                  ? "scale-125 border-[#bef264] bg-[#bef264] text-black shadow-[0_0_24px_rgba(190,242,100,0.95)]"
-                  : "border-white/20 bg-[#070812]/85 text-slate-200 hover:border-[#22d3ee] hover:text-white"
+                  ? "border-[#bef264] bg-[#070912]/95 px-3 py-1 text-[10px] sm:text-xs text-white shadow-[0_0_24px_rgba(190,242,100,0.65)] ring-1 ring-[#bef264]/40"
+                  : "border-white/20 bg-[#070812]/85 px-2 py-0.5 text-[8.5px] sm:text-[9.5px] text-slate-200 hover:border-[#22d3ee] hover:text-white"
               }`}
             >
-              {getShortLabel(armSkill.name)}
+              {isSelected ? (
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#bef264]" />
+                  <span>{armSkill.name}</span>
+                  <span className="rounded bg-[#bef264] px-1.5 py-[1px] text-[9px] text-black">
+                    {armSkill.level}%
+                  </span>
+                </span>
+              ) : (
+                getShortLabel(armSkill.name)
+              )}
             </button>
           </Html>
         )}
@@ -316,8 +337,8 @@ function CyberOctopusModel({
       } else if (st < T_OPEN_ZOOM_END) {
         // PHASE 2: Brain opens & zooms in
         targetOpen = 1;
-        targetZoom = isCompact ? 1.42 : 1.56;
-        targetPosY = -0.58;
+        targetZoom = isCompact ? 1.24 : 1.36;
+        targetPosY = -0.36;
         swimThrustRef.current = 0;
         phaseLabel = "PHASE 02 // BRAIN OPEN & ZOOM IN";
         spotlightSkillIdx = null;
@@ -349,16 +370,15 @@ function CyberOctopusModel({
         const skillIndex = ARM_SKILL_INDICES[armIdx];
         spotlightSkillIdx = skillIndex;
 
-        // Rotate the octopus so this exact arm points forward toward +Z camera!
-        // Local arm position is (cos(angle), y, sin(angle)); rotating around Y by (PI/2 - angle) puts it at (0, y, +r)
+        // Rotate around Y by (armAngle - PI/2) so (cos(armAngle), y, sin(armAngle)) faces +Z camera cleanly!
         const armAngle = ARM_ANGLES[armIdx];
-        targetRotYOffset = Math.PI * 0.5 - armAngle;
+        targetRotYOffset = armAngle - Math.PI * 0.5;
 
         targetOpen = 0;
-        const zoomMax = isCompact ? 1.52 : 1.72;
+        const zoomMax = isCompact ? 1.24 : 1.36;
         targetZoom = 1.0 + handZoom * (zoomMax - 1.0);
-        // Lift octopus slightly during hand zoom so the zoomed arm-tip sits dead-center
-        targetPosY = handZoom * 0.82;
+        // Lift octopus slightly during hand zoom so the zoomed arm tip & language badge sit dead-center
+        targetPosY = handZoom * (isCompact ? 0.52 : 0.62);
         targetPosX = 0;
         swimThrustRef.current = 0;
 
@@ -409,30 +429,30 @@ function CyberOctopusModel({
       rootRef.current.scale.setScalar(nextScale);
 
       const autoSpin = turntable && spotlightSkillIdx === null ? t * 0.2 : 0;
-      const cursorInfluence = spotlightSkillIdx !== null ? 0.25 : 0.85;
+      const cursorInfluence = spotlightSkillIdx !== null ? 0.14 : 0.85;
       const targetRotY =
         autoSpin + targetRotYOffset + px * cursorInfluence + dragOffsetRef.current.x;
       const targetRotX =
-        (spotlightSkillIdx !== null ? 0.28 : 0.14) -
-        py * 0.4 +
+        (spotlightSkillIdx !== null ? -0.04 : 0.14) -
+        py * (spotlightSkillIdx !== null ? 0.15 : 0.4) +
         dragOffsetRef.current.y;
-      const targetRotZ = -px * 0.1;
+      const targetRotZ = -px * (spotlightSkillIdx !== null ? 0.04 : 0.1);
 
       rootRef.current.position.x = THREE.MathUtils.lerp(
         rootRef.current.position.x,
-        targetPosX + px * (isCompact ? 0.12 : 0.26),
-        0.09
+        targetPosX + px * (spotlightSkillIdx !== null ? 0.05 : isCompact ? 0.12 : 0.26),
+        0.1
       );
       rootRef.current.position.y = THREE.MathUtils.lerp(
         rootRef.current.position.y,
-        py * (isCompact ? 0.08 : 0.16) + targetPosY,
-        0.11
+        py * (spotlightSkillIdx !== null ? 0.04 : isCompact ? 0.08 : 0.16) + targetPosY,
+        0.12
       );
 
-      rootRef.current.rotation.y = THREE.MathUtils.lerp(
+      rootRef.current.rotation.y = lerpAngle(
         rootRef.current.rotation.y,
         targetRotY,
-        0.1
+        0.12
       );
       rootRef.current.rotation.x = THREE.MathUtils.lerp(
         rootRef.current.rotation.x,
