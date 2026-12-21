@@ -1,8 +1,8 @@
 "use client";
 
-import { Suspense, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { Html, Sparkles, useTexture } from "@react-three/drei";
+import { Sparkles, useTexture } from "@react-three/drei";
 import { ArrowUpRight, Crosshair, RotateCcw } from "lucide-react";
 import * as THREE from "three";
 
@@ -26,23 +26,31 @@ function RealisticEarth({
   setHovered,
   focused,
   onFocusClick,
+  onProjectPin,
 }: {
   pointerRef: React.MutableRefObject<{ x: number; y: number }>;
   hovered: boolean;
   setHovered: (v: boolean) => void;
   focused: boolean;
   onFocusClick: () => void;
+  onProjectPin: (x: number, y: number, visible: boolean) => void;
 }) {
   const outerGroupRef = useRef<THREE.Group>(null);
   const earthGroupRef = useRef<THREE.Group>(null);
   const cloudsRef = useRef<THREE.Mesh>(null);
   const pulseRef = useRef<THREE.Mesh>(null);
+  const pinAnchorRef = useRef<THREE.Group>(null);
   const targetRotYRef = useRef<number | null>(null);
   const wasFocusedRef = useRef(false);
 
-  const { viewport } = useThree();
+  const { viewport, camera, size } = useThree();
   const isCompact = viewport.width < 4.5;
   const globeScale = isCompact ? 0.86 : 1;
+
+  const projVec = useMemo(() => new THREE.Vector3(), []);
+  const deltaVec = useMemo(() => new THREE.Vector3(), []);
+  const camDirVec = useMemo(() => new THREE.Vector3(), []);
+  const camPosVec = useMemo(() => new THREE.Vector3(), []);
 
   const [dayMap, normalMap, specularMap, cloudsMap] = useTexture([
     "/textures/earth-day.jpg",
@@ -129,6 +137,23 @@ function RealisticEarth({
       const s = base + Math.sin(state.clock.elapsedTime * 4) * 0.35;
       pulseRef.current.scale.set(s, s, s);
     }
+
+    const anchor = pinAnchorRef.current;
+    if (anchor && outerGroupRef.current) {
+      outerGroupRef.current.updateMatrixWorld(true);
+      camera.getWorldDirection(camDirVec);
+      camPosVec.setFromMatrixPosition(camera.matrixWorld);
+      projVec.setFromMatrixPosition(anchor.matrixWorld);
+      const isBehind = deltaVec.copy(projVec).sub(camPosVec).angleTo(camDirVec) > Math.PI / 2;
+      if (isBehind) {
+        onProjectPin(0, 0, false);
+      } else {
+        projVec.project(camera);
+        const x = (projVec.x * 0.5 + 0.5) * size.width;
+        const y = (-projVec.y * 0.5 + 0.5) * size.height;
+        onProjectPin(x, y, true);
+      }
+    }
   });
 
   return (
@@ -214,29 +239,8 @@ function RealisticEarth({
           </mesh>
         </group>
 
-        {/* Interactive Floating Address Pin attached to Kolkata */}
-        <Html
-          position={kolkataPinTop}
-          center
-          zIndexRange={[10, 0]}
-          className="pointer-events-auto"
-        >
-          <button
-            type="button"
-            onMouseEnter={() => setHovered(true)}
-            onMouseLeave={() => setHovered(false)}
-            onClick={onFocusClick}
-            className={`cursor-pointer whitespace-nowrap rounded-full border px-2.5 py-0.5 font-mono text-[9px] font-bold backdrop-blur transition-all ${
-              focused
-                ? "scale-110 border-[#ff2a5f] bg-[#ff2a5f] text-white shadow-[0_0_22px_rgba(255,42,95,0.8)]"
-                : hovered
-                ? "scale-110 border-[#ff2a5f] bg-[#0a0610]/95 text-[#ff2a5f] shadow-[0_0_18px_rgba(255,42,95,0.65)]"
-                : "border-[#ff2a5f]/70 bg-[#050811]/90 text-white shadow-[0_0_14px_rgba(255,42,95,0.45)]"
-            }`}
-          >
-            ● {focused ? "KOLKATA, WB, INDIA" : hovered ? "GO TO KOLKATA ↗" : "KOLKATA, IN"}
-          </button>
-        </Html>
+        {/* Interactive Floating Address Pin anchor attached to Kolkata */}
+        <group ref={pinAnchorRef} position={kolkataPinTop} />
       </group>
     </group>
   );
@@ -245,8 +249,22 @@ function RealisticEarth({
 export default function EarthGlobe3D() {
   const containerRef = useRef<HTMLDivElement>(null);
   const pointerRef = useRef({ x: 0, y: 0 });
+  const pinBtnRef = useRef<HTMLButtonElement | null>(null);
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
+
+  const handleProjectPin = useCallback((x: number, y: number, visible: boolean) => {
+    const btn = pinBtnRef.current;
+    if (!btn) return;
+    if (!visible) {
+      btn.style.opacity = "0";
+      btn.style.pointerEvents = "none";
+      return;
+    }
+    btn.style.opacity = "1";
+    btn.style.pointerEvents = "auto";
+    btn.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -50%)`;
+  }, []);
 
   const handleMove = (clientX: number, clientY: number) => {
     if (!containerRef.current) return;
@@ -313,7 +331,7 @@ export default function EarthGlobe3D() {
       )}
 
       {/* 3D Photorealistic Rotating Earth Canvas */}
-      <div className="h-[260px] sm:h-[295px] w-full">
+      <div className="relative h-[260px] sm:h-[295px] w-full overflow-hidden">
         <Canvas camera={{ position: [0, 0, 4.75], fov: 44 }} dpr={[1, 1.5]}>
           <ambientLight intensity={0.95} />
           <directionalLight position={[5, 3, 5]} intensity={2.4} color="#fff7ed" />
@@ -326,9 +344,29 @@ export default function EarthGlobe3D() {
               setHovered={setHovered}
               focused={focused}
               onFocusClick={handleBeaconClick}
+              onProjectPin={handleProjectPin}
             />
           </Suspense>
         </Canvas>
+
+        {/* React-native 3D-projected Kolkata pin button */}
+        <button
+          ref={pinBtnRef}
+          type="button"
+          onMouseEnter={() => setHovered(true)}
+          onMouseLeave={() => setHovered(false)}
+          onClick={handleBeaconClick}
+          style={{ position: "absolute", top: 0, left: 0, opacity: 0, zIndex: 10 }}
+          className={`cursor-pointer whitespace-nowrap rounded-full border px-2.5 py-0.5 font-mono text-[9px] font-bold backdrop-blur transition-colors ${
+            focused
+              ? "border-[#ff2a5f] bg-[#ff2a5f] text-white shadow-[0_0_22px_rgba(255,42,95,0.8)]"
+              : hovered
+              ? "border-[#ff2a5f] bg-[#0a0610]/95 text-[#ff2a5f] shadow-[0_0_18px_rgba(255,42,95,0.65)]"
+              : "border-[#ff2a5f]/70 bg-[#050811]/90 text-white shadow-[0_0_14px_rgba(255,42,95,0.45)]"
+          }`}
+        >
+          ● {focused ? "KOLKATA, WB, INDIA" : hovered ? "GO TO KOLKATA ↗" : "KOLKATA, IN"}
+        </button>
       </div>
 
       {/* Bottom Address Strip */}

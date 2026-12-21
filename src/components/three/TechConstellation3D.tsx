@@ -1,8 +1,8 @@
 "use client";
 
-import { useRef, useMemo } from "react";
+import { useCallback, useMemo, useRef } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { Html, Sparkles } from "@react-three/drei";
+import { Sparkles } from "@react-three/drei";
 import * as THREE from "three";
 import { SKILLS, SkillNode } from "@/data/portfolio";
 
@@ -54,7 +54,7 @@ function OctopusArmWithSkill({
   isSelected,
   handZoomWeight,
   onSelect,
-  showLabels,
+  onRegisterTarget,
   turntable,
   pointerRef,
   swimThrust,
@@ -64,7 +64,7 @@ function OctopusArmWithSkill({
   isSelected: boolean;
   handZoomWeight: React.MutableRefObject<number>;
   onSelect: (s: SkillNode) => void;
-  showLabels: boolean;
+  onRegisterTarget: (name: string, obj: THREE.Object3D | null) => void;
   turntable: boolean;
   pointerRef: React.MutableRefObject<{ x: number; y: number }>;
   swimThrust: React.MutableRefObject<number>;
@@ -178,35 +178,12 @@ function OctopusArmWithSkill({
           />
         </mesh>
 
-        {showLabels && (
-          <Html
-            center
-            position={[0, isSelected ? 0.28 : -0.2, 0]}
-            zIndexRange={isSelected ? [60, 0] : [10, 0]}
-          >
-            <button
-              type="button"
-              onClick={() => onSelect(armSkill)}
-              className={`cursor-pointer whitespace-nowrap rounded-full border transition-all duration-200 font-mono font-bold backdrop-blur-md ${
-                isSelected
-                  ? "border-[#bef264] bg-[#070912]/95 px-3 py-1 text-[10px] sm:text-xs text-white shadow-[0_0_24px_rgba(190,242,100,0.65)] ring-1 ring-[#bef264]/40"
-                  : "border-white/20 bg-[#070812]/85 px-2 py-0.5 text-[8.5px] sm:text-[9.5px] text-slate-200 hover:border-[#22d3ee] hover:text-white"
-              }`}
-            >
-              {isSelected ? (
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#bef264]" />
-                  <span>{armSkill.name}</span>
-                  <span className="rounded bg-[#bef264] px-1.5 py-[1px] text-[9px] text-black">
-                    {armSkill.level}%
-                  </span>
-                </span>
-              ) : (
-                getShortLabel(armSkill.name)
-              )}
-            </button>
-          </Html>
-        )}
+        <group
+          ref={(el) => {
+            onRegisterTarget(armSkill.name, el);
+          }}
+          position={[0, isSelected ? 0.28 : -0.2, 0]}
+        />
       </group>
     </group>
   );
@@ -264,6 +241,7 @@ function CyberOctopusModel({
   scrollProgressRef,
   focusRequestRef,
   dragOffsetRef,
+  onProjectLabel,
   forceBrainOpen,
   showLabels,
   turntable,
@@ -276,6 +254,14 @@ function CyberOctopusModel({
   scrollProgressRef: React.MutableRefObject<number>;
   focusRequestRef: React.MutableRefObject<{ skillName: string; nonce: number } | null>;
   dragOffsetRef: React.MutableRefObject<{ x: number; y: number }>;
+  onProjectLabel: (
+    name: string,
+    x: number,
+    y: number,
+    z: number,
+    opacity: string,
+    visible: boolean
+  ) => void;
   forceBrainOpen: boolean;
   showLabels: boolean;
   turntable: boolean;
@@ -292,6 +278,11 @@ function CyberOctopusModel({
   const brainHaloNodesRef = useRef<THREE.Group>(null);
   const collarGearRef = useRef<THREE.Mesh>(null);
 
+  const labelTargetsRef = useRef<Record<string, THREE.Object3D | null>>({});
+  const handleRegisterTarget = useCallback((name: string, obj: THREE.Object3D | null) => {
+    labelTargetsRef.current[name] = obj;
+  }, []);
+
   const swimThrustRef = useRef(0);
   const handZoomWeightRef = useRef(0);
   const seqTimeRef = useRef(0);
@@ -301,9 +292,14 @@ function CyberOctopusModel({
   const lastReportedPhaseRef = useRef("");
   const lastReportedNodeRef = useRef<number | null>(null);
 
-  const { viewport } = useThree();
+  const { viewport, camera, size } = useThree();
   const isCompact = viewport.width < 4.5;
   const baseScale = isCompact ? 0.65 : 0.85;
+
+  const projVec = useMemo(() => new THREE.Vector3(), []);
+  const deltaVec = useMemo(() => new THREE.Vector3(), []);
+  const camDirVec = useMemo(() => new THREE.Vector3(), []);
+  const camPosVec = useMemo(() => new THREE.Vector3(), []);
 
   const brainSkills = useMemo(() => BRAIN_SKILL_INDICES.map((i) => SKILLS[i]), []);
   const armSkills = useMemo(() => ARM_SKILL_INDICES.map((i) => SKILLS[i]), []);
@@ -583,6 +579,43 @@ function CyberOctopusModel({
     if (collarGearRef.current) {
       collarGearRef.current.rotation.z -= delta * (turntable ? 0.75 : 0.22);
     }
+
+    // Project 3D node anchors onto standard DOM pill overlay (zero Drei <Html> root unmounts)
+    if (rootRef.current) {
+      rootRef.current.updateMatrixWorld(true);
+    }
+    camera.getWorldDirection(camDirVec);
+    camPosVec.setFromMatrixPosition(camera.matrixWorld);
+    const haloScale = brainHaloNodesRef.current ? brainHaloNodesRef.current.scale.x : 1;
+    const brainHaloOpacity = THREE.MathUtils.clamp((haloScale - 0.35) / 0.45, 0.32, 1);
+
+    for (let i = 0; i < SKILLS.length; i++) {
+      const skill = SKILLS[i];
+      const obj = labelTargetsRef.current[skill.name];
+
+      if (!obj || !showLabels) {
+        onProjectLabel(skill.name, 0, 0, 1, "0", false);
+        continue;
+      }
+
+      projVec.setFromMatrixPosition(obj.matrixWorld);
+      const isBehind = deltaVec.copy(projVec).sub(camPosVec).angleTo(camDirVec) > Math.PI / 2;
+      if (isBehind) {
+        onProjectLabel(skill.name, 0, 0, 1, "0", false);
+        continue;
+      }
+
+      projVec.project(camera);
+      const x = (projVec.x * 0.5 + 0.5) * size.width;
+      const y = (-projVec.y * 0.5 + 0.5) * size.height;
+      const depthZ = Math.round((1 - projVec.z) * 40);
+      const isSel = skill.name === selected.name;
+      const isBrainNode = BRAIN_SKILL_INDICES.includes(i);
+      const opacity = isSel ? "1" : isBrainNode ? brainHaloOpacity.toFixed(2) : "1";
+      const z = isSel ? 60 : Math.max(1, Math.min(45, depthZ));
+
+      onProjectLabel(skill.name, x, y, z, opacity, true);
+    }
   });
 
   return (
@@ -723,21 +756,12 @@ function CyberOctopusModel({
                   />
                 </mesh>
 
-                {showLabels && (
-                  <Html center position={[0, 0.22, 0]} zIndexRange={[10, 0]}>
-                    <button
-                      type="button"
-                      onClick={() => onSelect(skill)}
-                      className={`cursor-pointer whitespace-nowrap rounded-full border px-2 py-0.5 font-mono text-[8.5px] sm:text-[9.5px] font-bold backdrop-blur transition-all duration-200 ${
-                        isSel
-                          ? "scale-115 border-[#bef264] bg-[#bef264] text-black shadow-[0_0_20px_rgba(190,242,100,0.85)]"
-                          : "border-[#a855f7]/50 bg-[#080914]/90 text-[#e0f2fe] hover:border-[#bef264] hover:text-white"
-                      }`}
-                    >
-                      {getShortLabel(skill.name)}
-                    </button>
-                  </Html>
-                )}
+                <group
+                  ref={(el) => {
+                    handleRegisterTarget(skill.name, el);
+                  }}
+                  position={[0, 0.22, 0]}
+                />
               </group>
             );
           })}
@@ -791,7 +815,7 @@ function CyberOctopusModel({
             isSelected={isSel}
             handZoomWeight={handZoomWeightRef}
             onSelect={onSelect}
-            showLabels={showLabels}
+            onRegisterTarget={handleRegisterTarget}
             turntable={turntable}
             pointerRef={pointerRef}
             swimThrust={swimThrustRef}
@@ -830,6 +854,31 @@ export default function TechConstellation3D({
 }) {
   const dragOffsetRef = useRef({ x: 0, y: 0 });
   const lastDragRef = useRef<{ x: number; y: number } | null>(null);
+  const labelDomRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+
+  const handleProjectLabel = useCallback(
+    (
+      name: string,
+      x: number,
+      y: number,
+      z: number,
+      opacity: string,
+      visible: boolean
+    ) => {
+      const btn = labelDomRefs.current[name];
+      if (!btn) return;
+      if (!visible) {
+        btn.style.opacity = "0";
+        btn.style.pointerEvents = "none";
+        return;
+      }
+      btn.style.opacity = opacity;
+      btn.style.pointerEvents = "auto";
+      btn.style.zIndex = String(z);
+      btn.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -50%)`;
+    },
+    []
+  );
 
   return (
     <div
@@ -873,6 +922,7 @@ export default function TechConstellation3D({
           scrollProgressRef={scrollProgressRef}
           focusRequestRef={focusRequestRef}
           dragOffsetRef={dragOffsetRef}
+          onProjectLabel={handleProjectLabel}
           forceBrainOpen={forceBrainOpen}
           showLabels={showLabels}
           turntable={turntable}
@@ -880,6 +930,44 @@ export default function TechConstellation3D({
           onSequenceUpdate={onSequenceUpdate}
         />
       </Canvas>
+
+      {/* React-native 3D-projected node badges (replaces Drei Html to avoid React 19 unmount races) */}
+      <div className="pointer-events-none absolute inset-0 z-20 overflow-hidden">
+        {SKILLS.map((skill, idx) => {
+          const isSel = skill.name === selectedSkill.name;
+          const isBrain = BRAIN_SKILL_INDICES.includes(idx);
+          return (
+            <button
+              key={skill.name}
+              ref={(el) => {
+                labelDomRefs.current[skill.name] = el;
+              }}
+              type="button"
+              onClick={() => onSelectSkill(skill)}
+              style={{ position: "absolute", top: 0, left: 0, opacity: 0 }}
+              className={`cursor-pointer whitespace-nowrap rounded-full border font-mono font-bold backdrop-blur-md transition-colors duration-200 ${
+                isSel
+                  ? "border-[#bef264] bg-[#070912]/95 px-3 py-1 text-[10px] sm:text-xs text-white shadow-[0_0_24px_rgba(190,242,100,0.65)] ring-1 ring-[#bef264]/40"
+                  : isBrain
+                  ? "border-[#a855f7]/50 bg-[#080914]/90 px-2 py-0.5 text-[8.5px] sm:text-[9.5px] text-[#e0f2fe] hover:border-[#bef264] hover:text-white"
+                  : "border-white/20 bg-[#070812]/85 px-2 py-0.5 text-[8.5px] sm:text-[9.5px] text-slate-200 hover:border-[#22d3ee] hover:text-white"
+              }`}
+            >
+              {isSel ? (
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#bef264]" />
+                  <span>{skill.name}</span>
+                  <span className="rounded bg-[#bef264] px-1.5 py-[1px] text-[9px] text-black">
+                    {skill.level}%
+                  </span>
+                </span>
+              ) : (
+                getShortLabel(skill.name)
+              )}
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }
